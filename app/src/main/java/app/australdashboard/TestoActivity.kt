@@ -14,6 +14,7 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -42,6 +43,13 @@ class TestoActivity : Schermata() {
     private lateinit var segui: Button
     private lateinit var playPausa: ImageView
     private lateinit var barra: LinearLayout
+    private lateinit var binario: FrameLayout
+    private lateinit var avanzamento: View
+    private var durataMs = 0L
+    private var mostraTempi = false
+    private var inizioX = 0f
+    private var inizioY = 0f
+    private var swipePossibile = false
     private var lettore: Lettore? = null
     private var chiave: String? = null
     private var caricato: TestoBrano? = null
@@ -58,6 +66,7 @@ class TestoActivity : Schermata() {
 
     private val aggiorna = object : Runnable {
         override fun run() {
+            aggiornaAvanzamento()
             aggiornaRiga()
             principale.postDelayed(this, INTERVALLO_MS)
         }
@@ -105,6 +114,10 @@ class TestoActivity : Schermata() {
             setPadding(dp(40), 0, dp(32), dp(8))
             addView(brano, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(tempi)
+            setOnClickListener {
+                mostraTempi = !mostraTempi
+                tempi.visibility = if (mostraTempi && caricato?.sincronizzato == true) View.VISIBLE else View.GONE
+            }
         }
         nota = secondario("", 20f).apply {
             setPadding(dp(40), 0, dp(40), dp(8))
@@ -139,10 +152,18 @@ class TestoActivity : Schermata() {
             centra(true)
         }.apply { visibility = View.GONE }
         playPausa = tastoMusica(R.drawable.ic_play, "Riproduci") { lettore?.playPausa() }
-        barra = LinearLayout(this).apply {
+        avanzamento = View(this).apply {
+            setBackgroundColor(accento)
+            pivotX = 0f
+            scaleX = 0f
+        }
+        binario = FrameLayout(this).apply {
+            setBackgroundColor(LINEA)
+            visibility = View.INVISIBLE
+            addView(avanzamento, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        }
+        val tasti = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            visibility = View.GONE
-            setPadding(dp(32), dp(8), dp(32), dp(16))
             addView(tastoMusica(R.drawable.ic_precedente, "Brano precedente") { lettore?.precedente() }, LinearLayout.LayoutParams(0, dp(88), 1f))
             addView(playPausa, LinearLayout.LayoutParams(0, dp(88), 1f).apply {
                 marginStart = dp(12)
@@ -151,17 +172,27 @@ class TestoActivity : Schermata() {
             addView(tastoMusica(R.drawable.ic_successivo, "Brano successivo") { lettore?.successivo() }, LinearLayout.LayoutParams(0, dp(88), 1f))
             addView(tastoMusica(R.drawable.ic_musica, "Apri l'app della musica") { lettore?.apriApp() }, LinearLayout.LayoutParams(0, dp(88), 1f).apply { marginStart = dp(12) })
         }
+        barra = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            setPadding(dp(32), dp(8), dp(32), dp(16))
+            addView(binario, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(6)).apply { bottomMargin = dp(12) })
+            addView(tasti)
+        }
+        val areaTesto = FrameLayout(this).apply {
+            addView(avviso, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            addView(scorrimento, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            addView(segui, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+                bottomMargin = dp(16)
+            })
+        }
         val radice = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(SFONDO)
             addView(intestazione("Testo", dimensioni))
             addView(rigaBrano)
             addView(nota)
-            addView(avviso, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-            addView(scorrimento, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-            addView(segui, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                setMargins(dp(32), dp(8), dp(32), 0)
-            })
+            addView(areaTesto, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
             addView(barra)
         }
         setContentView(radice)
@@ -186,7 +217,34 @@ class TestoActivity : Schermata() {
         super.onStop()
     }
 
+    override fun dispatchTouchEvent(evento: MotionEvent): Boolean {
+        when (evento.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                inizioX = evento.rawX
+                inizioY = evento.rawY
+                swipePossibile = dentro(scorrimento, evento) || dentro(avviso, evento)
+            }
+            MotionEvent.ACTION_UP -> if (swipePossibile) {
+                val direzione = direzioneSwipe(evento.rawX - inizioX, evento.rawY - inizioY, dp(SOGLIA_SWIPE_DP).toFloat())
+                if (direzione != 0) {
+                    if (direzione > 0) lettore?.successivo() else lettore?.precedente()
+                    evento.action = MotionEvent.ACTION_CANCEL
+                }
+            }
+        }
+        return super.dispatchTouchEvent(evento)
+    }
+
+    private fun dentro(vista: View, evento: MotionEvent): Boolean {
+        if (!vista.isShown) return false
+        val punto = IntArray(2)
+        vista.getLocationOnScreen(punto)
+        return evento.rawX >= punto[0] && evento.rawX < punto[0] + vista.width &&
+            evento.rawY >= punto[1] && evento.rawY < punto[1] + vista.height
+    }
+
     private fun mostraBrano(musica: Musica?) {
+        durataMs = musica?.durataMs ?: 0
         val suona = musica?.inRiproduzione == true
         playPausa.setImageResource(if (suona) R.drawable.ic_pausa else R.drawable.ic_play)
         playPausa.contentDescription = if (suona) "Metti in pausa" else "Riproduci"
@@ -237,7 +295,7 @@ class TestoActivity : Schermata() {
     private fun mostraTesto(nuovo: TestoBrano) {
         caricato = nuovo
         corrente = -1
-        seguendo = nuovo.sincronizzato
+        seguendo = true
         traduzione = null
         avviso.visibility = View.GONE
         scorrimento.visibility = View.VISIBLE
@@ -270,7 +328,7 @@ class TestoActivity : Schermata() {
         righe = originali
         tradotte = traduzioni
         traduci.visibility = View.VISIBLE
-        tempi.visibility = if (nuovo.sincronizzato) View.VISIBLE else View.GONE
+        tempi.visibility = if (nuovo.sincronizzato && mostraTempi) View.VISIBLE else View.GONE
         mostraSpostamento()
         aggiornaTasto()
         mostraNota("")
@@ -366,10 +424,23 @@ class TestoActivity : Schermata() {
         nota.visibility = if (messaggio.isEmpty()) View.GONE else View.VISIBLE
     }
 
+    private fun aggiornaAvanzamento() {
+        val posizione = lettore?.posizioneMs()
+        if (posizione == null || durataMs <= 0) {
+            binario.visibility = View.INVISIBLE
+            return
+        }
+        binario.visibility = View.VISIBLE
+        avanzamento.scaleX = (posizione.toFloat() / durataMs).coerceIn(0f, 1f)
+    }
+
     private fun aggiornaRiga() {
         val attuale = caricato ?: return
-        if (!attuale.sincronizzato) return
         val posizione = lettore?.posizioneMs() ?: return
+        if (!attuale.sincronizzato) {
+            if (seguendo) scorrimentoProporzionale(posizione, durataMs, colonnaRighe.height - scorrimento.height)?.let { scorrimento.scrollTo(0, it) }
+            return
+        }
         val indice = FonteTesti.rigaCorrente(attuale.righe, posizione - spostamento)
         if (daCentrare && seguendo && indice == corrente && righe.firstOrNull()?.isLaidOut == true) {
             daCentrare = false
@@ -398,7 +469,7 @@ class TestoActivity : Schermata() {
         scorrimento.setOnTouchListener { _, evento ->
             when (evento.actionMasked) {
                 MotionEvent.ACTION_DOWN -> inizio = evento.y
-                MotionEvent.ACTION_MOVE -> if (seguendo && abs(evento.y - inizio) > soglia && caricato?.sincronizzato == true) {
+                MotionEvent.ACTION_MOVE -> if (seguendo && abs(evento.y - inizio) > soglia && caricato != null) {
                     seguendo = false
                     segui.visibility = View.VISIBLE
                 }
@@ -455,6 +526,18 @@ class TestoActivity : Schermata() {
         private const val PASSO_SPOSTAMENTO_MS = 500L
         private const val SPOSTAMENTO_MASSIMO_MS = 10_000L
         private const val INTERVALLO_MS = 200L
+        private const val SOGLIA_SWIPE_DP = 160
         private const val SPENTA = 0xFF5E636C.toInt()
     }
+}
+
+fun scorrimentoProporzionale(posizioneMs: Long, durataMs: Long, corsa: Int): Int? {
+    if (durataMs <= 0 || corsa <= 0) return null
+    return (corsa * (posizioneMs.toDouble() / durataMs).coerceIn(0.0, 1.0)).toInt()
+}
+
+fun direzioneSwipe(dx: Float, dy: Float, soglia: Float): Int = when {
+    abs(dx) < soglia || abs(dx) < 2 * abs(dy) -> 0
+    dx < 0 -> 1
+    else -> -1
 }
