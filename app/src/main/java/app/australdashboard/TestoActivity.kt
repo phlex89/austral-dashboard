@@ -1,6 +1,7 @@
 package app.australdashboard
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -13,6 +14,7 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -38,6 +40,8 @@ class TestoActivity : Schermata() {
     private lateinit var scorrimento: ScrollView
     private lateinit var colonnaRighe: LinearLayout
     private lateinit var segui: Button
+    private lateinit var playPausa: ImageView
+    private lateinit var barra: LinearLayout
     private var lettore: Lettore? = null
     private var chiave: String? = null
     private var caricato: TestoBrano? = null
@@ -45,7 +49,7 @@ class TestoActivity : Schermata() {
     private var tradotte: List<TextView> = emptyList()
     private var traduzioneAccesa = false
     private var traduzione: List<String>? = null
-    private var traducendo = false
+    private var inTraduzione: TestoBrano? = null
     private var spostamento = 0L
     private var corrente = -1
     private var seguendo = true
@@ -134,6 +138,19 @@ class TestoActivity : Schermata() {
             segui.visibility = View.GONE
             centra(true)
         }.apply { visibility = View.GONE }
+        playPausa = tastoMusica(R.drawable.ic_play, "Riproduci") { lettore?.playPausa() }
+        barra = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            visibility = View.GONE
+            setPadding(dp(32), dp(8), dp(32), dp(16))
+            addView(tastoMusica(R.drawable.ic_precedente, "Brano precedente") { lettore?.precedente() }, LinearLayout.LayoutParams(0, dp(88), 1f))
+            addView(playPausa, LinearLayout.LayoutParams(0, dp(88), 1f).apply {
+                marginStart = dp(12)
+                marginEnd = dp(12)
+            })
+            addView(tastoMusica(R.drawable.ic_successivo, "Brano successivo") { lettore?.successivo() }, LinearLayout.LayoutParams(0, dp(88), 1f))
+            addView(tastoMusica(R.drawable.ic_musica, "Apri l'app della musica") { lettore?.apriApp() }, LinearLayout.LayoutParams(0, dp(88), 1f).apply { marginStart = dp(12) })
+        }
         val radice = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(SFONDO)
@@ -143,15 +160,18 @@ class TestoActivity : Schermata() {
             addView(avviso, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
             addView(scorrimento, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
             addView(segui, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                setMargins(dp(32), dp(8), dp(32), dp(16))
+                setMargins(dp(32), dp(8), dp(32), 0)
             })
+            addView(barra)
         }
         setContentView(radice)
     }
 
     override fun onStart() {
         super.onStart()
-        if (!Lettore.permessoConcesso(this)) {
+        val permesso = Lettore.permessoConcesso(this)
+        barra.visibility = if (permesso) View.VISIBLE else View.GONE
+        if (!permesso) {
             mostraAvviso("Per leggere il brano in ascolto serve il permesso della musica: Impostazioni → Musica")
             return
         }
@@ -167,6 +187,9 @@ class TestoActivity : Schermata() {
     }
 
     private fun mostraBrano(musica: Musica?) {
+        val suona = musica?.inRiproduzione == true
+        playPausa.setImageResource(if (suona) R.drawable.ic_pausa else R.drawable.ic_play)
+        playPausa.contentDescription = if (suona) "Metti in pausa" else "Riproduci"
         if (musica == null || musica.titolo.isEmpty()) {
             chiave = null
             brano.text = ""
@@ -284,14 +307,14 @@ class TestoActivity : Schermata() {
             mostraTraduzione()
             return
         }
-        if (traducendo) return
-        traducendo = true
+        if (inTraduzione === attuale) return
+        inTraduzione = attuale
         mostraNota("Traduco…")
         val email = getSharedPreferences(PREFERENZE, Context.MODE_PRIVATE).getString(CHIAVE_EMAIL, "").orEmpty()
         Thread {
             val esito = runCatching { FonteTraduzioni.traduci(perBrano, attuale.righe.map { it.testo }, email, archivio) }
             runOnUiThread {
-                traducendo = false
+                if (inTraduzione === attuale) inTraduzione = null
                 if (isDestroyed || chiave != perBrano || caricato !== attuale) return@runOnUiThread
                 val errore = esito.exceptionOrNull()
                 when {
@@ -396,6 +419,18 @@ class TestoActivity : Schermata() {
             cornerRadius = dp(14).toFloat()
         }
         setOnClickListener { cambiaDimensione(passo) }
+    }
+
+    private fun tastoMusica(icona: Int, descrizione: String, azione: () -> Unit): ImageView = ImageView(this).apply {
+        setImageResource(icona)
+        imageTintList = ColorStateList.valueOf(Color.WHITE)
+        setPadding(0, dp(20), 0, dp(20))
+        contentDescription = descrizione
+        background = GradientDrawable().apply {
+            setColor(SCHEDA)
+            cornerRadius = dp(14).toFloat()
+        }
+        setOnClickListener { azione() }
     }
 
     private fun cambiaDimensione(passo: Float) {
