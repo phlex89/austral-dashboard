@@ -55,6 +55,15 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".SulBranoActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".GeniusActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".DiagnosticaActivity"
             android:exported="false" />
 

@@ -38,7 +38,7 @@ class Archivio(private val cartella: File, private val massimo: Int = MASSIMO_FI
         MessageDigest.getInstance("SHA-256").digest(chiave.toByteArray()).take(16).joinToString("") { "%02x".format(it) }
 
     companion object {
-        private const val MASSIMO_FILE = 300
+        private const val MASSIMO_FILE = 500
         private var unico: Archivio? = null
 
         @Synchronized
@@ -191,6 +191,42 @@ object FonteTraduzioni {
         archivio?.scrivi("traduzione|$chiave", inJson(esito))
         ricorda(chiave, esito)
         return esito
+    }
+
+    fun frasi(testo: String): List<String> {
+        val esito = mutableListOf<String>()
+        var resto = testo.trim()
+        while (resto.isNotEmpty()) {
+            val limite = limiteByte(resto)
+            if (limite == resto.length) {
+                esito.add(resto)
+                break
+            }
+            val taglio = punto(resto, limite)
+            esito.add(resto.substring(0, taglio).trim())
+            resto = resto.substring(taglio).trim()
+        }
+        return esito
+    }
+
+    private fun limiteByte(testo: String): Int {
+        var byte = 0
+        var i = 0
+        while (i < testo.length) {
+            val codice = testo.codePointAt(i)
+            val peso = String(Character.toChars(codice)).toByteArray(Charsets.UTF_8).size
+            if (byte + peso > MASSIMO_BYTE) return i
+            byte += peso
+            i += Character.charCount(codice)
+        }
+        return testo.length
+    }
+
+    private fun punto(testo: String, limite: Int): Int {
+        val fine = (0 until limite).lastOrNull { testo[it] in ".!?" && testo.getOrNull(it + 1) == ' ' }
+        if (fine != null) return fine + 1
+        val spazio = testo.lastIndexOf(' ', limite - 1)
+        return if (spazio > 0) spazio else limite
     }
 
     fun inJson(righe: List<String>?): String =

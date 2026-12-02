@@ -136,4 +136,38 @@ class TestiTest {
         assertEquals(-1500L, FonteTesti.spostamento(archivio, "Vita|Dalla"))
         cartella.deleteRecursively()
     }
+
+    @Test
+    fun unParagrafoCortoResta() {
+        assertEquals(listOf("Una frase. Ne segue un'altra."), FonteTraduzioni.frasi("  Una frase. Ne segue un'altra.  "))
+        assertEquals(emptyList<String>(), FonteTraduzioni.frasi("   "))
+    }
+
+    @Test
+    fun unParagrafoLungoSiTagliaAFineFrase() {
+        val frase = "Questa e una frase lunga abbastanza da occupare spazio nel paragrafo."
+        val paragrafo = List(12) { frase }.joinToString(" ")
+        val pezzi = FonteTraduzioni.frasi(paragrafo)
+        assertTrue(pezzi.size > 1)
+        assertTrue(pezzi.all { it.toByteArray(Charsets.UTF_8).size <= 450 })
+        assertTrue(pezzi.all { it.endsWith(".") })
+        assertEquals(paragrafo, pezzi.joinToString(" "))
+    }
+
+    @Test
+    fun unaFraseSolaOltreIlLimiteSiTagliaAllUltimoSpazio() {
+        val frase = List(120) { "parola" }.joinToString(" ")
+        val pezzi = FonteTraduzioni.frasi(frase)
+        assertTrue(pezzi.size > 1)
+        assertTrue(pezzi.all { it.toByteArray(Charsets.UTF_8).size <= 450 })
+        assertTrue(pezzi.all { it.split(" ").all { p -> p == "parola" } })
+        assertEquals(frase, pezzi.joinToString(" "))
+    }
+
+    @Test
+    fun nonTagliaUnCarattereMultibyte() {
+        val pezzi = FonteTraduzioni.frasi("à".repeat(400))
+        assertTrue(pezzi.all { it.toByteArray(Charsets.UTF_8).size <= 450 })
+        assertEquals("à".repeat(400), pezzi.joinToString(""))
+    }
 }

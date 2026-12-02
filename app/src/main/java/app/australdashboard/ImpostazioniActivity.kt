@@ -19,6 +19,7 @@ class ImpostazioniActivity : Schermata() {
     private lateinit var permessoMusica: Riga
     private lateinit var playlist: Riga
     private lateinit var traduzioni: Riga
+    private lateinit var genius: Riga
     private lateinit var aggiornamenti: Riga
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,10 +42,12 @@ class ImpostazioniActivity : Schermata() {
         permessoMusica = riga("Consenti la lettura della musica", icona = R.drawable.ic_musica) { Lettore.apriPermesso(this) }
         playlist = riga("Playlist preferite", icona = R.drawable.ic_play) { vai(PlaylistActivity::class.java) }
         traduzioni = riga("Traduzione dei testi", icona = R.drawable.ic_testo) { vai(TraduzioniActivity::class.java) }
+        genius = riga("Token di Genius", icona = R.drawable.ic_info) { vai(GeniusActivity::class.java) }
         radice.addView(scheda().apply {
             addView(permessoMusica.view)
             addView(playlist.view)
             addView(traduzioni.view)
+            addView(genius.view)
         })
         radice.addView(sezione("Sistema e aggiornamenti"))
         aggiornamenti = riga("Controlla aggiornamenti", icona = R.drawable.ic_aggiorna, freccia = false) { controllaOra() }
@@ -71,6 +74,8 @@ class ImpostazioniActivity : Schermata() {
         mostra(playlist, Playlists.elenco(this).joinToString(", ") { it.nome }.ifEmpty { "nessuna" })
         val email = getSharedPreferences(TestoActivity.PREFERENZE, Context.MODE_PRIVATE).getString(TestoActivity.CHIAVE_EMAIL, "").orEmpty()
         mostra(traduzioni, email.ifEmpty { "senza email, circa 3 brani al giorno" })
+        val token = getSharedPreferences(TestoActivity.PREFERENZE, Context.MODE_PRIVATE).getString(TestoActivity.CHIAVE_GENIUS, "").orEmpty()
+        mostra(genius, if (token.isBlank()) "manca" else "inserito")
         mostra(aggiornamenti, Stato.esito(this))
     }
 

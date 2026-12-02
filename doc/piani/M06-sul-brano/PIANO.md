@@ -1,6 +1,6 @@
 ---
 milestone: M06
-stato: proposto
+stato: in-corso
 data: 2026-12-02
 lettori: entrambi
 ---
@@ -24,11 +24,12 @@ Come si comporta:
 - Una voce di Wikipedia si mostra solo se è davvero quella del brano (stesso titolo, e nel testo compare l'artista). Altrimenti «Nessuna voce trovata».
 - Dalla voce si tolgono gli elenchi (tracce, classifiche, formazione, note).
 - Senza token la sezione Genius dice dove inserirlo; Wikipedia funziona lo stesso.
+- **Traduci** traduce in italiano Genius e, se la voce è in inglese, Wikipedia. Traduce solo quando lo tocchi; il brano tradotto resta salvato e non si conta di nuovo.
 - Il token resta solo sul box: mai nel repository.
 
-Limiti da sapere: molti brani su Genius non hanno una descrizione e Wikipedia copre solo i brani noti, quindi a volte la pagina avrà una sezione sola o nessuna. Genius non si traduce: MyMemory finirebbe il limite del giorno in un brano.
+Limiti da sapere: molti brani su Genius non hanno una descrizione e Wikipedia copre solo i brani noti, quindi a volte la pagina avrà una sezione sola o nessuna. La traduzione usa MyMemory e divide il limite con i testi; una voce lunga di Wikipedia in inglese può superare da sola il limite del giorno. È una traduzione automatica: comprensibile, non elegante.
 
-Genius non è stato ancora provato dal vivo: serve il token. È il primo passo dell'esecuzione; se l'API non dà la descrizione, la sezione Genius esce dal piano e si pubblica solo Wikipedia.
+Genius è stato provato il 2026-12-02 con il token dell'utente: ricerca e descrizione funzionano.
 
 Il piano aggiunge due schermate al manifest: prima di pubblicare si prova sull'emulatore che la versione nuova riceva ancora l'aggiornamento successivo.
 
@@ -43,7 +44,7 @@ Si chiude quando la versione è pubblicata e il box l'ha ricevuta.
 - `action=query&prop=extracts&explaintext=1&redirects=1&titles=<titolo>` dà il testo intero, con le sezioni come `== Titolo ==` e `=== Sottotitolo ===`.
 - Senza `User-Agent` proprio e con richieste a raffica Wikipedia risponde con una pagina non JSON: usare lo `User-Agent` di `FonteTesti` e trattare la risposta non JSON come errore di rete.
 
-**Non verificato (serve il token).** Genius: `GET https://api.genius.com/search?q=<titolo> <artista>` con `Authorization: Bearer <token>` → `response.hits[].result` con `id`, `title`, `primary_artist.name`; `GET https://api.genius.com/songs/<id>?text_format=plain` → `response.song.description.plain`, che vale `?` quando la descrizione manca; 401 con token sbagliato. Il token si chiede all'utente con la casella mascherata (`GENIUS_TOKEN` in `.env`, già ignorato da git) e si prova con `curl` prima di scrivere `FonteGenius`.
+**Verificato il 2026-12-02 con il token dell'utente.** Genius: `GET https://api.genius.com/search?q=<titolo> <artista>` con `Authorization: Bearer <token>` → `response.hits[].result` con `id`, `title`, `primary_artist.name`; `GET https://api.genius.com/songs/<id>?text_format=plain` → `response.song.description.plain`, che vale `?` quando la descrizione manca; 401 con token sbagliato. Dopo il brano giusto la ricerca dà cover, versioni live e traduzioni. Il token di prova è `GENIUS_TOKEN` in `.env`, ignorato da git.
 
 **Codice.**
 
@@ -53,27 +54,30 @@ Si chiude quando la versione è pubblicata e il box l'ha ricevuta.
   - Archivio e memoria come `FonteTesti`: chiavi `wikipedia|<titolo>|<artista>` e `genius|<titolo>|<artista>`, scritte solo se trovato; gli ultimi 20 esiti in memoria, anche i «non trovato»; un errore di rete non si memorizza. Il «non trovato» di Genius senza token non si memorizza.
   - `Archivio.MASSIMO_FILE` da 300 a 500: le chiavi per brano passano da tre a cinque.
 - *`SulBranoActivity.kt`* (nuovo, `Schermata`). Extra `titolo`, `artista`. `pagina("Sul brano")`, riga «titolo · artista», poi `sezione("Genius")` e `sezione("Wikipedia")`, ognuna con un testo a 26 sp in una `scheda()`. Due thread, uno per fonte; ogni sezione passa da «Carico…» a: il testo, «Niente su questo brano», oppure «Non riesco a scaricare» con `pulsante("Riprova")`. Genius senza token: «Inserisci il token in Impostazioni → Token di Genius»; con `TokenGeniusNonValido`: «Il token di Genius non è valido». Sotto ogni testo la fonte: «Da Genius» e «Da Wikipedia, voce «<titolo>», CC BY-SA». I richiami dei thread non toccano le viste dopo `onDestroy`.
+- *Traduzione.* In `Testi.kt`, `FonteTraduzioni.frasi(testo)` (pura): divide un paragrafo in pezzi di al massimo 450 byte, tagliando a fine frase (`. `, `! `, `? `), altrimenti all'ultimo spazio. `SulBranoActivity` ha in intestazione il tasto «Traduci», visibile quando Genius ha un testo o la voce di Wikipedia è `en`. Un tocco traduce in un thread, una fonte alla volta, con `FonteTraduzioni.traduci` (chiavi `genius|<titolo>|<artista>` e `wikipedia|<titolo>|<artista>`, che nell'`Archivio` diventano `traduzione|genius|…` e `traduzione|wikipedia|…`): le righe sono i pezzi di `frasi` di ogni paragrafo, e la risposta si ricompone paragrafo per paragrafo; i titoli delle sezioni si traducono come righe. Un altro tocco torna all'originale; la scelta non si salva. `LimiteTraduzioni` → nota «Limite di traduzioni raggiunto per oggi», l'originale resta. Email da `testi`/`email` come in `TestoActivity`.
 - *`TestoActivity.kt`*. Tasto «Info» accanto a «Traduci», fatto con `tastoDimensione`; visibile quando c'è un brano, anche se il testo non è disponibile. Apre `SulBranoActivity` con titolo e artista del brano mostrato.
 - *`GeniusActivity.kt`* (nuovo, sul modello di `TraduzioniActivity`). Campo «Token di Genius», «Salva» (testo ripulito dagli spazi; vuoto = toglie). Preferenze `testi`, chiave `genius`. Spiega in due righe dove si crea il token e che resta sul box.
 - *`ImpostazioniActivity.kt`*. In Musica la riga «Token di Genius» (`ic_info`), con valore «inserito» o «manca»: mai il token.
 - *Manifest*. `SulBranoActivity` e `GeniusActivity` non esportate; `GeniusActivity` con `adjustResize`.
-- *Test*. `funzioni/InfoTest.kt`: `scegliVoce` con i due casi verificati sopra, `sezioni` con sezioni da togliere e sottotitoli, `scegliBrano`, `descrizione` con `?`.
+- *Test*. `funzioni/InfoTest.kt`: `scegliVoce` con i due casi verificati sopra, `sezioni` con sezioni da togliere e sottotitoli, `scegliBrano`, `descrizione` con `?`. In `TestiTest`: `frasi` con un paragrafo corto, uno lungo e una frase sola oltre i 450 byte.
 
-**Prove sull'emulatore `box`.** Brano finto con `provamusica` (riferimento, «Prove»): «La cura» di Franco Battiato (voce italiana), un brano con sola voce inglese, un brano sconosciuto (nessuna voce), senza token, con token sbagliato, con token giusto, senza rete dopo una prima apertura (deve leggere dall'archivio).
+**Prove sull'emulatore `box`.** Brano finto con `provamusica` (riferimento, «Prove»): «La cura» di Franco Battiato (voce italiana), un brano con sola voce inglese, un brano sconosciuto (nessuna voce), senza token, con token sbagliato, con token giusto, senza rete dopo una prima apertura (deve leggere dall'archivio), «Traduci» su Genius e su una voce inglese, e di nuovo dopo aver riaperto la pagina (dall'archivio, senza richieste).
 
 **Passi.**
 
-- [ ] Token dall'utente e prova di Genius con `curl`.
-- [ ] `Info.kt` con i test.
-- [ ] `SulBranoActivity`, tasto «Info», `GeniusActivity`, riga in Impostazioni, manifest.
-- [ ] Prove sull'emulatore.
-- [ ] Guida, riferimento, decisioni (le due fonti e perché; il token solo sul box).
-- [ ] Prova della catena di aggiornamento sull'emulatore (manifest cambiato).
+- [x] Token dall'utente e prova di Genius con `curl`.
+- [x] `Info.kt` con i test.
+- [x] `frasi` con i test e «Traduci» nella pagina.
+- [x] `SulBranoActivity`, tasto «Info», `GeniusActivity`, riga in Impostazioni, manifest.
+- [x] Prove sull'emulatore.
+- [x] Guida, riferimento, decisioni (le due fonti e perché; il token solo sul box).
+- [x] Prova della catena di aggiornamento sull'emulatore (manifest cambiato).
 - [ ] Rilascio con `./release.sh minor`.
 - [ ] Prove sul box (Prove manuali).
 
 **Rischi.**
-- Genius potrebbe rifiutare le richieste dal box o non dare la descrizione in testo semplice: si scopre al primo passo.
+- Genius potrebbe rifiutare le richieste dalla rete del box: dal Mac e dall'emulatore risponde.
+- La traduzione di una voce inglese lunga può finire il limite di MyMemory del giorno, togliendolo anche ai testi.
 - Brani con lo stesso titolo di altri: il controllo sull'artista nel testo della voce toglie quasi tutti gli scambi, ma una cover può mostrare la voce dell'originale. Va bene così.
 
 ## Prove manuali
@@ -83,7 +87,10 @@ Si chiude quando la versione è pubblicata e il box l'ha ricevuta.
 | Il box riceve la versione nuova senza conferma | da provare |
 | «Info» apre la pagina e Wikipedia si legge bene guidando da fermi | da provare |
 | Il token incollato dal browser del box fa comparire Genius | da provare |
+| «Traduci» su Genius con l'email inserita | da provare |
 
 ## Diario
 
-- 2026-12-02: richiesta dell'utente, scelte le due fonti. Wikipedia provata dal Mac; Genius in attesa del token.
+- 2026-12-02: richiesta dell'utente, scelte le due fonti e la traduzione con MyMemory (D-2). Wikipedia provata dal Mac; Genius in attesa del token.
+- 2026-12-02: codice scritto da un agente in un worktree (`m06-sul-brano`), poi revisione. Corretti dopo la revisione: la traduzione va una fonte alla volta (prima, se Wikipedia finiva il limite, si perdeva anche Genius già tradotto); «Salva» con il campo vuoto non cancella più il token, c'è «Togli il token»; titoli delle sezioni in grassetto; tasti in alto nella schermata del testo allineati (`isBaselineAligned`). 135 test passati. Sull'emulatore `box`, con una release firmata sopra la 0.9.0: «La cura» (voce italiana, senza token la scheda Genius rimanda alle Impostazioni), token inserito dalla schermata, «Bohemian Rhapsody - Remastered 2011» (Genius 2 551 caratteri e voce italiana), «Traduci» su Genius senza email, brano inventato («Niente su questo brano» due volte), tasto «Info» dalla schermata del testo. Non provati sull'emulatore: voce solo inglese tradotta (stesso codice di Genius, per non finire il limite), token sbagliato (il 401 è provato con `curl`).
+- 2026-12-02: catena provata sull'emulatore `box`: M06 costruita con `versionCode` 16 e installata come installatrice di sé stessa ha ricevuto da sola, senza conferma, la 0.10.0 pubblicata (codice 17); la build normale di M06 si è poi installata sopra con `adb install -r` (stessa firma).

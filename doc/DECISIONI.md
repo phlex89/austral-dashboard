@@ -23,6 +23,7 @@ Perché il progetto è fatto così. Una voce `##` per decisione, con la più rec
 - [La traduzione dei testi, da MyMemory](#la-traduzione-dei-testi-da-mymemory)
 - [Testi sul box, tempi corretti, Conviene dai rifornimenti](#testi-sul-box-tempi-corretti-conviene-dai-rifornimenti)
 - [Brani recenti nella Home e playlist a due](#brani-recenti-nella-home-e-playlist-a-due)
+- [«Sul brano»: Genius e Wikipedia, tradotti con MyMemory](#sul-brano-genius-e-wikipedia-tradotti-con-mymemory)
 <!-- /indice -->
 
 ## Kotlin e View native, senza dipendenze
@@ -215,3 +216,15 @@ Ordini di grandezza stimati: APK sotto i 300 KB e 20–30 MB di memoria con le V
 - La Home si ricostruisce quando cambiano i recenti anche mentre è visibile, come al cambio di tema: un metodo nuovo in ogni tema per aggiornare solo la riga sarebbe costato otto implementazioni per un cambio ogni pochi minuti.
 - Nella pagina Testo il tocco sul titolo per i tempi non si scopriva: un'icona a cursori accanto al titolo fa la stessa cosa.
 
+## «Sul brano»: Genius e Wikipedia, tradotti con MyMemory
+
+**In breve.** Deciso il 2026-12-02 su richiesta: dalla schermata del testo si apre una pagina con la descrizione di Genius e la voce di Wikipedia del brano. Genius chiede un token gratuito, che l'utente inserisce in Impostazioni e che resta solo sul box. La traduzione è a richiesta e usa MyMemory, già nel launcher.
+
+**Dettagli.**
+
+- Scartati: un modello AI (spiegherebbe qualsiasi brano in italiano, ma serve una chiave a pagamento e può inventare); aprire i siti nel browser (caratteri piccoli, banner, pubblicità); un pannello dentro la schermata del testo, che ha già scorrimento, swipe e barra della musica.
+- Il repository è pubblico: il token non sta nel codice né nelle release. Nel campo è mascherato e non viene mai mostrato di nuovo, nemmeno in Impostazioni.
+- Wikipedia sbaglia voce se ci si fida del primo risultato: «Stick Season Noah Kahan» dà prima l'artista e l'album. Una voce si mostra solo se ha il titolo del brano e nel testo compare l'artista; meglio «Niente su questo brano» che la voce di un altro. Una cover può mostrare la voce dell'originale: va bene.
+- Si scarica solo aprendo la pagina, non a ogni brano come i testi: sarebbero tre richieste in più per brano, per una pagina che si apre ogni tanto.
+- Traduzione con MyMemory e non con DeepL o un modello: nessuna chiave in più. Costa: una voce inglese di Wikipedia può superare da sola il limite del giorno, anche con l'email. Se dà fastidio, la strada è DeepL (500 000 caratteri al mese con una chiave gratuita).
+- Si traduce una fonte alla volta, prima Genius: se il limite finisce a metà della voce di Wikipedia, la traduzione di Genius resta.

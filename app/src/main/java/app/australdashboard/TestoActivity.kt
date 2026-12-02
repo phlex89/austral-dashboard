@@ -1,6 +1,7 @@
 package app.australdashboard
 
 import android.content.Context
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
@@ -37,6 +38,7 @@ class TestoActivity : Schermata() {
     private lateinit var etichettaSpostamento: TextView
     private lateinit var archivio: Archivio
     private lateinit var traduci: TextView
+    private lateinit var info: TextView
     private lateinit var avviso: TextView
     private lateinit var scorrimento: ScrollView
     private lateinit var colonnaRighe: LinearLayout
@@ -53,6 +55,7 @@ class TestoActivity : Schermata() {
     private var swipePossibile = false
     private var lettore: Lettore? = null
     private var chiave: String? = null
+    private var branoCorrente: Musica? = null
     private var caricato: TestoBrano? = null
     private var righe: List<TextView> = emptyList()
     private var tradotte: List<TextView> = emptyList()
@@ -84,8 +87,15 @@ class TestoActivity : Schermata() {
             setOnClickListener { cambiaTraduzione() }
             visibility = View.GONE
         }
+        info = tastoDimensione("Info", "Informazioni sul brano", 0f).apply {
+            textSize = 24f
+            setOnClickListener { apriInfo() }
+            visibility = View.GONE
+        }
         val dimensioni = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
+            isBaselineAligned = false
+            addView(info, LinearLayout.LayoutParams(dp(110), dp(80)).apply { marginEnd = dp(12) })
             addView(traduci, LinearLayout.LayoutParams(dp(150), dp(80)).apply { marginEnd = dp(12) })
             addView(tastoDimensione("A−", "Testo più piccolo", -PASSO), LinearLayout.LayoutParams(dp(96), dp(80)))
             addView(tastoDimensione("A+", "Testo più grande", PASSO), LinearLayout.LayoutParams(dp(96), dp(80)).apply { marginStart = dp(12) })
@@ -259,6 +269,8 @@ class TestoActivity : Schermata() {
         playPausa.contentDescription = if (suona) "Metti in pausa" else "Riproduci"
         if (musica == null || musica.titolo.isEmpty()) {
             chiave = null
+            branoCorrente = null
+            info.visibility = View.GONE
             brano.text = ""
             mostraAvviso("Niente in riproduzione")
             return
@@ -266,6 +278,8 @@ class TestoActivity : Schermata() {
         val nuova = "${musica.titolo}|${musica.artista}"
         if (nuova == chiave) return
         chiave = nuova
+        branoCorrente = musica
+        info.visibility = View.VISIBLE
         brano.text = if (musica.artista.isEmpty()) musica.titolo else "${musica.titolo} · ${musica.artista}"
         mostraAvviso("Cerco il testo…")
         Thread {
@@ -283,6 +297,15 @@ class TestoActivity : Schermata() {
                 }
             }
         }.start()
+    }
+
+    private fun apriInfo() {
+        val musica = branoCorrente ?: return
+        startActivity(
+            Intent(this, SulBranoActivity::class.java)
+                .putExtra(SulBranoActivity.TITOLO, musica.titolo)
+                .putExtra(SulBranoActivity.ARTISTA, musica.artista),
+        )
     }
 
     private fun mostraAvviso(messaggio: String) {
@@ -533,6 +556,7 @@ class TestoActivity : Schermata() {
     companion object {
         const val PREFERENZE = "testi"
         const val CHIAVE_EMAIL = "email"
+        const val CHIAVE_GENIUS = "genius"
         private const val CHIAVE_DIMENSIONE = "dimensione"
         private const val CHIAVE_TRADUZIONE = "traduzione"
         private const val DIMENSIONE_PREDEFINITA = 34f
