@@ -6,6 +6,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.security.MessageDigest
+import java.time.LocalDate
+import java.util.Locale
 import kotlin.math.abs
 import org.json.JSONArray
 import org.json.JSONObject
@@ -161,13 +163,48 @@ object FonteTesti {
 
 class LimiteTraduzioni : Exception()
 
+class ChiaveDeepLNonValida : Exception()
+
+fun migliaia(valore: Long): String = String.format(Locale.ROOT, "%,d", valore).replace(',', ' ')
+
+object ContoTraduzioni {
+    private const val PREFERENZE = "testi"
+    private const val CHIAVE_GIORNO = "conto_giorno"
+    private const val CHIAVE_CARATTERI = "conto_caratteri"
+
+    fun somma(giornoSalvato: String?, oggi: String, salvati: Int, aggiunti: Int): Int =
+        (if (giornoSalvato == oggi) salvati else 0) + aggiunti
+
+    @Synchronized
+    fun aggiungi(context: Context, caratteri: Int) {
+        val preferenze = context.getSharedPreferences(PREFERENZE, Context.MODE_PRIVATE)
+        val oggi = LocalDate.now().toString()
+        val totale = somma(preferenze.getString(CHIAVE_GIORNO, null), oggi, preferenze.getInt(CHIAVE_CARATTERI, 0), caratteri)
+        preferenze.edit().putString(CHIAVE_GIORNO, oggi).putInt(CHIAVE_CARATTERI, totale).apply()
+    }
+
+    @Synchronized
+    fun oggi(context: Context): Int {
+        val preferenze = context.getSharedPreferences(PREFERENZE, Context.MODE_PRIVATE)
+        return somma(preferenze.getString(CHIAVE_GIORNO, null), LocalDate.now().toString(), preferenze.getInt(CHIAVE_CARATTERI, 0), 0)
+    }
+}
+
 object FonteTraduzioni {
     private const val MASSIMO_BYTE = 450
+    private const val MASSIMO_TESTI_DEEPL = 50
     private const val MASSIMO_IN_MEMORIA = 20
     private val inMemoria = LinkedHashMap<String, List<String>?>()
     private val entita = Regex("""&(#\d+|#x[0-9a-fA-F]+|quot|amp|lt|gt|apos);""")
 
-    fun traduci(chiave: String, righe: List<String>, email: String, archivio: Archivio? = null): List<String>? {
+    fun traduci(
+        chiave: String,
+        righe: List<String>,
+        email: String,
+        archivio: Archivio? = null,
+        deepl: String = "",
+        conta: (Int) -> Unit = {},
+    ): List<String>? {
         synchronized(inMemoria) { if (inMemoria.containsKey(chiave)) return inMemoria[chiave] }
         val salvata = archivio?.leggi("traduzione|$chiave")?.let { runCatching { daJson(it) } }
         if (salvata != null && salvata.isSuccess) {
@@ -177,15 +214,29 @@ object FonteTraduzioni {
         val diverse = righe.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
         val tradotte = HashMap<String, String>()
         var tutteItaliane = true
-        for (blocco in blocchi(diverse)) {
-            val risposta = leggiRisposta(chiedi(blocco.joinToString("\n"), email))
-            if (risposta == null) {
-                blocco.forEach { tradotte[it] = it }
-                continue
+        if (deepl.isNotBlank()) {
+            for (gruppo in diverse.chunked(MASSIMO_TESTI_DEEPL)) {
+                val risposta = leggiDeepL(chiediDeepL("translate", deepl.trim(), corpoDeepL(gruppo)))
+                if (giaItaliano(gruppo, risposta)) {
+                    gruppo.forEach { tradotte[it] = it }
+                    continue
+                }
+                tutteItaliane = false
+                gruppo.forEachIndexed { i, riga -> tradotte[riga] = risposta.getOrNull(i)?.second.orEmpty() }
             }
-            tutteItaliane = false
-            val linee = risposta.lines()
-            blocco.forEachIndexed { i, riga -> tradotte[riga] = linee.getOrNull(i)?.trim().orEmpty() }
+        } else {
+            for (blocco in blocchi(diverse)) {
+                val testoBlocco = blocco.joinToString("\n")
+                conta(testoBlocco.length)
+                val risposta = leggiRisposta(chiedi(testoBlocco, email))
+                if (risposta == null) {
+                    blocco.forEach { tradotte[it] = it }
+                    continue
+                }
+                tutteItaliane = false
+                val linee = risposta.lines()
+                blocco.forEachIndexed { i, riga -> tradotte[riga] = linee.getOrNull(i)?.trim().orEmpty() }
+            }
         }
         val esito = if (tutteItaliane) null else righe.map { tradotte[it.trim()].orEmpty() }
         archivio?.scrivi("traduzione|$chiave", inJson(esito))
@@ -269,6 +320,29 @@ object FonteTraduzioni {
         return decodifica(o.getJSONObject("responseData").optString("translatedText"))
     }
 
+    fun corpoDeepL(righe: List<String>): String =
+        JSONObject().put("text", JSONArray(righe)).put("target_lang", "IT").toString()
+
+    fun leggiDeepL(json: String): List<Pair<String, String>> {
+        val traduzioni = JSONObject(json).getJSONArray("translations")
+        return List(traduzioni.length()) {
+            traduzioni.getJSONObject(it).let { t -> t.optString("detected_source_language") to t.getString("text") }
+        }
+    }
+
+    fun giaItaliano(righe: List<String>, risposta: List<Pair<String, String>>): Boolean {
+        val italiane = righe.indices.count { i ->
+            val (lingua, testo) = risposta.getOrNull(i) ?: return@count false
+            lingua == "IT" || testo.trim().equals(righe[i], ignoreCase = true)
+        }
+        return italiane * 5 >= righe.size * 4
+    }
+
+    fun leggiUso(json: String): Pair<Long, Long> =
+        JSONObject(json).let { it.getLong("character_count") to it.getLong("character_limit") }
+
+    fun uso(deepl: String): Pair<Long, Long> = leggiUso(chiediDeepL("usage", deepl.trim(), null))
+
     fun decodifica(testo: String): String = entita.replace(testo) {
         when (val nome = it.groupValues[1]) {
             "quot" -> "\""
@@ -296,6 +370,30 @@ object FonteTraduzioni {
             if (codice == 429) throw LimiteTraduzioni()
             val flusso = if (codice < 400) connessione.inputStream else connessione.errorStream ?: error("HTTP $codice")
             return flusso.use { it.bufferedReader().readText() }
+        } finally {
+            connessione.disconnect()
+        }
+    }
+
+    private fun chiediDeepL(percorso: String, chiave: String, corpo: String?): String {
+        val host = if (chiave.endsWith(":fx")) "api-free.deepl.com" else "api.deepl.com"
+        val connessione = URL("https://$host/v2/$percorso").openConnection() as HttpURLConnection
+        connessione.connectTimeout = 10_000
+        connessione.readTimeout = 15_000
+        connessione.setRequestProperty("User-Agent", "AustralDashboard (https://github.com/phlex89/austral-dashboard)")
+        connessione.setRequestProperty("Authorization", "DeepL-Auth-Key $chiave")
+        try {
+            if (corpo != null) {
+                connessione.requestMethod = "POST"
+                connessione.doOutput = true
+                connessione.setRequestProperty("Content-Type", "application/json")
+                connessione.outputStream.use { it.write(corpo.toByteArray(Charsets.UTF_8)) }
+            }
+            val codice = connessione.responseCode
+            if (codice == 456 || codice == 429) throw LimiteTraduzioni()
+            if (codice == HttpURLConnection.HTTP_FORBIDDEN) throw ChiaveDeepLNonValida()
+            if (codice != HttpURLConnection.HTTP_OK) error("HTTP $codice")
+            return connessione.inputStream.use { it.bufferedReader().readText() }
         } finally {
             connessione.disconnect()
         }

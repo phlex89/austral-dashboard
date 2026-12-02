@@ -14,6 +14,8 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import app.australdashboard.funzioni.Archivio
+import app.australdashboard.funzioni.ChiaveDeepLNonValida
+import app.australdashboard.funzioni.ContoTraduzioni
 import app.australdashboard.funzioni.FonteGenius
 import app.australdashboard.funzioni.FonteWikipedia
 import app.australdashboard.funzioni.LimiteTraduzioni
@@ -29,6 +31,7 @@ class SulBranoActivity : Schermata() {
     private lateinit var archivio: Archivio
     private lateinit var token: String
     private lateinit var email: String
+    private lateinit var deepl: String
     private lateinit var traduci: TextView
     private lateinit var nota: TextView
     private lateinit var pannelloGenius: Pannello
@@ -52,6 +55,7 @@ class SulBranoActivity : Schermata() {
         val preferenze = getSharedPreferences(TestoActivity.PREFERENZE, Context.MODE_PRIVATE)
         token = preferenze.getString(TestoActivity.CHIAVE_GENIUS, "").orEmpty().trim()
         email = preferenze.getString(TestoActivity.CHIAVE_EMAIL, "").orEmpty()
+        deepl = preferenze.getString(TestoActivity.CHIAVE_DEEPL, "").orEmpty().trim()
         traduci = TextView(this).apply {
             text = "Traduci"
             textSize = 24f
@@ -186,8 +190,9 @@ class SulBranoActivity : Schermata() {
         mostraNota("Traduco…")
         Thread {
             val esito = runCatching {
-                if (daGenius != null) TraduzioneInfo.traduci("genius|$titolo|$artista", daGenius, email, archivio) ?: daGenius
-                else TraduzioneInfo.traduci("wikipedia|$titolo|$artista", daVoce!!, email, archivio) ?: daVoce
+                val conta = { caratteri: Int -> ContoTraduzioni.aggiungi(applicationContext, caratteri) }
+                if (daGenius != null) TraduzioneInfo.traduci("genius|$titolo|$artista", daGenius, email, archivio, deepl, conta) ?: daGenius
+                else TraduzioneInfo.traduci("wikipedia|$titolo|$artista", daVoce!!, email, archivio, deepl, conta) ?: daVoce
             }
             runOnUiThread {
                 inTraduzione = false
@@ -195,7 +200,14 @@ class SulBranoActivity : Schermata() {
                 val errore = esito.exceptionOrNull()
                 if (errore != null) {
                     if (geniusTradotto == null && voceTradotta == null) traduzioneAccesa = false
-                    mostraNota(if (errore is LimiteTraduzioni) "Limite di traduzioni raggiunto per oggi" else "Non riesco a tradurre")
+                    mostraNota(
+                        when {
+                            errore is ChiaveDeepLNonValida -> "La chiave di DeepL non è valida"
+                            errore is LimiteTraduzioni && deepl.isNotEmpty() -> "Limite di DeepL raggiunto per questo mese"
+                            errore is LimiteTraduzioni -> "Limite di traduzioni raggiunto per oggi"
+                            else -> "Non riesco a tradurre"
+                        },
+                    )
                     ridisegna()
                     return@runOnUiThread
                 }

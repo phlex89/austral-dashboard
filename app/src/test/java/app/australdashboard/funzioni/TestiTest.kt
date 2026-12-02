@@ -170,4 +170,44 @@ class TestiTest {
         assertTrue(pezzi.all { it.toByteArray(Charsets.UTF_8).size <= 450 })
         assertEquals("à".repeat(400), pezzi.joinToString(""))
     }
+
+    @Test
+    fun corpoPerDeepL() {
+        val o = org.json.JSONObject(FonteTraduzioni.corpoDeepL(listOf("Hello \"you\"", "Bye")))
+        assertEquals("IT", o.getString("target_lang"))
+        assertEquals(listOf("Hello \"you\"", "Bye"), List(2) { o.getJSONArray("text").getString(it) })
+    }
+
+    @Test
+    fun rispostaDiDeepL() {
+        val json = """{"translations":[{"detected_source_language":"EN","text":"Ciao"},{"detected_source_language":"IT","text":"Addio"}]}"""
+        assertEquals(listOf("EN" to "Ciao", "IT" to "Addio"), FonteTraduzioni.leggiDeepL(json))
+    }
+
+    @Test
+    fun usoDiDeepL() {
+        assertEquals(12_340L to 500_000L, FonteTraduzioni.leggiUso("""{"character_count":12340,"character_limit":500000}"""))
+    }
+
+    @Test
+    fun numeriConLoSpazio() {
+        assertEquals("500 000", migliaia(500_000))
+        assertEquals("1 240", migliaia(1_240))
+        assertEquals("0", migliaia(0))
+    }
+
+    @Test
+    fun contoDelGiorno() {
+        assertEquals(150, ContoTraduzioni.somma("2026-12-02", "2026-12-02", 100, 50))
+        assertEquals(50, ContoTraduzioni.somma("2026-12-01", "2026-12-02", 100, 50))
+        assertEquals(0, ContoTraduzioni.somma(null, "2026-12-02", 100, 0))
+    }
+
+    @Test
+    fun giaItalianoAncheSeDeepLSbagliaLingua() {
+        val righe = listOf("Ciao, come stai?", "Ti proteggerò", "Perché sei un essere speciale", "E io avrò cura di te", "Supererò le correnti")
+        val risposta = listOf("LMO" to "Ciao, come stai?", "IT" to "Ti proteggerò", "IT" to "Perché sei un essere speciale", "IT" to "E io avrò cura di te", "ES" to "Supererò le correnti gravitazionali")
+        assertTrue(FonteTraduzioni.giaItaliano(righe, risposta))
+        assertFalse(FonteTraduzioni.giaItaliano(listOf("Is this the real life?", "Mamma mia"), listOf("EN" to "È questa la vita vera?", "IT" to "Mamma mia")))
+    }
 }

@@ -24,6 +24,7 @@ Perché il progetto è fatto così. Una voce `##` per decisione, con la più rec
 - [Testi sul box, tempi corretti, Conviene dai rifornimenti](#testi-sul-box-tempi-corretti-conviene-dai-rifornimenti)
 - [Brani recenti nella Home e playlist a due](#brani-recenti-nella-home-e-playlist-a-due)
 - [«Sul brano»: Genius e Wikipedia, tradotti con MyMemory](#sul-brano-genius-e-wikipedia-tradotti-con-mymemory)
+- [Traduzioni con DeepL se c'è la chiave](#traduzioni-con-deepl-se-c-e-la-chiave)
 <!-- /indice -->
 
 ## Kotlin e View native, senza dipendenze
@@ -228,3 +229,15 @@ Ordini di grandezza stimati: APK sotto i 300 KB e 20–30 MB di memoria con le V
 - Si scarica solo aprendo la pagina, non a ogni brano come i testi: sarebbero tre richieste in più per brano, per una pagina che si apre ogni tanto.
 - Traduzione con MyMemory e non con DeepL o un modello: nessuna chiave in più. Costa: una voce inglese di Wikipedia può superare da sola il limite del giorno, anche con l'email. Se dà fastidio, la strada è DeepL (500 000 caratteri al mese con una chiave gratuita).
 - Si traduce una fonte alla volta, prima Genius: se il limite finisce a metà della voce di Wikipedia, la traduzione di Genius resta.
+
+## Traduzioni con DeepL se c'è la chiave
+
+**In breve.** Deciso il 2026-12-02 su richiesta: con una chiave gratuita di DeepL tutte le traduzioni passano da DeepL (limite mensile del piano gratuito: 1 000 000 di caratteri sulla chiave dell'utente); senza, resta MyMemory. In Impostazioni si legge quanto limite è stato usato. La chiave si incolla sul box e resta lì.
+
+**Dettagli.**
+
+- Motivo: con «Sul brano» una voce inglese di Wikipedia poteva finire da sola il limite giornaliero di MyMemory, togliendolo ai testi.
+- Nessun ripiego automatico su MyMemory quando DeepL rifiuta: una chiave sbagliata deve vedersi, non consumare di nascosto l'altro limite.
+- Le chiavi (DeepL, Genius) si incollano sul box e non entrano nell'APK: l'APK delle release è pubblico e una chiave lì dentro si può estrarre.
+- «Già in italiano» non si decide dalla lingua che DeepL dichiara: «Ciao, come stai?» torna come `LMO` (lombardo). Una riga conta come italiana se DeepL dice `IT` o se la traduzione è uguale all'originale; un gruppo è italiano se lo sono almeno quattro righe su cinque.
+- Il contatore di MyMemory è una stima locale: MyMemory non dice quanto resta. Quello di DeepL è il dato di DeepL.

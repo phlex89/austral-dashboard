@@ -211,11 +211,11 @@ object TraduzioneInfo {
         return voce.copy(sezioni = sezioni)
     }
 
-    fun traduci(chiave: String, testo: String, email: String, archivio: Archivio? = null): String? =
-        FonteTraduzioni.traduci(chiave, righe(testo), email, archivio)?.let { ricomponi(testo, it) }
+    fun traduci(chiave: String, testo: String, email: String, archivio: Archivio? = null, deepl: String = "", conta: (Int) -> Unit = {}): String? =
+        FonteTraduzioni.traduci(chiave, righe(testo), email, archivio, deepl, conta)?.let { ricomponi(testo, it) }
 
-    fun traduci(chiave: String, voce: VoceWikipedia, email: String, archivio: Archivio? = null): VoceWikipedia? =
-        FonteTraduzioni.traduci(chiave, righe(voce), email, archivio)?.let { ricomponi(voce, it) }
+    fun traduci(chiave: String, voce: VoceWikipedia, email: String, archivio: Archivio? = null, deepl: String = "", conta: (Int) -> Unit = {}): VoceWikipedia? =
+        FonteTraduzioni.traduci(chiave, righe(voce), email, archivio, deepl, conta)?.let { ricomponi(voce, it) }
 
     private fun paragrafi(testo: String): List<String> = testo.lines().map { it.trim() }.filter { it.isNotEmpty() }
 

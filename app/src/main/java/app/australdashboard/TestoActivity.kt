@@ -23,6 +23,8 @@ import android.widget.TextView
 import app.australdashboard.funzioni.Archivio
 import app.australdashboard.funzioni.FonteTesti
 import app.australdashboard.funzioni.FonteTraduzioni
+import app.australdashboard.funzioni.ChiaveDeepLNonValida
+import app.australdashboard.funzioni.ContoTraduzioni
 import app.australdashboard.funzioni.LimiteTraduzioni
 import app.australdashboard.funzioni.Lettore
 import app.australdashboard.funzioni.Musica
@@ -401,13 +403,18 @@ class TestoActivity : Schermata() {
         inTraduzione = attuale
         mostraNota("Traduco…")
         val email = getSharedPreferences(PREFERENZE, Context.MODE_PRIVATE).getString(CHIAVE_EMAIL, "").orEmpty()
+        val deepl = getSharedPreferences(PREFERENZE, Context.MODE_PRIVATE).getString(CHIAVE_DEEPL, "").orEmpty().trim()
         Thread {
-            val esito = runCatching { FonteTraduzioni.traduci(perBrano, attuale.righe.map { it.testo }, email, archivio) }
+            val esito = runCatching {
+                FonteTraduzioni.traduci(perBrano, attuale.righe.map { it.testo }, email, archivio, deepl) { ContoTraduzioni.aggiungi(applicationContext, it) }
+            }
             runOnUiThread {
                 if (inTraduzione === attuale) inTraduzione = null
                 if (isDestroyed || chiave != perBrano || caricato !== attuale) return@runOnUiThread
                 val errore = esito.exceptionOrNull()
                 when {
+                    errore is ChiaveDeepLNonValida -> mostraNota("La chiave di DeepL non è valida")
+                    errore is LimiteTraduzioni && deepl.isNotEmpty() -> mostraNota("Limite di DeepL raggiunto per questo mese")
                     errore is LimiteTraduzioni -> mostraNota(
                         if (email.isBlank()) "Traduzioni di oggi finite: con un'email in Impostazioni → Musica se ne hanno di più"
                         else "Traduzioni di oggi finite",
@@ -557,6 +564,7 @@ class TestoActivity : Schermata() {
         const val PREFERENZE = "testi"
         const val CHIAVE_EMAIL = "email"
         const val CHIAVE_GENIUS = "genius"
+        const val CHIAVE_DEEPL = "deepl"
         private const val CHIAVE_DIMENSIONE = "dimensione"
         private const val CHIAVE_TRADUZIONE = "traduzione"
         private const val DIMENSIONE_PREDEFINITA = 34f

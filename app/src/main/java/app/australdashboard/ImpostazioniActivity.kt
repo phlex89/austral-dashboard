@@ -72,9 +72,11 @@ class ImpostazioniActivity : Schermata() {
         mostra(comuni, Benzinai.preferiti(this).joinToString(", ").ifEmpty { "nessuno" })
         permessoMusica.view.visibility = if (Lettore.permessoConcesso(this)) View.GONE else View.VISIBLE
         mostra(playlist, Playlists.elenco(this).joinToString(", ") { it.nome }.ifEmpty { "nessuna" })
-        val email = getSharedPreferences(TestoActivity.PREFERENZE, Context.MODE_PRIVATE).getString(TestoActivity.CHIAVE_EMAIL, "").orEmpty()
-        mostra(traduzioni, email.ifEmpty { "senza email, circa 3 brani al giorno" })
-        val token = getSharedPreferences(TestoActivity.PREFERENZE, Context.MODE_PRIVATE).getString(TestoActivity.CHIAVE_GENIUS, "").orEmpty()
+        val preferenze = getSharedPreferences(TestoActivity.PREFERENZE, Context.MODE_PRIVATE)
+        val email = preferenze.getString(TestoActivity.CHIAVE_EMAIL, "").orEmpty()
+        val deepl = preferenze.getString(TestoActivity.CHIAVE_DEEPL, "").orEmpty()
+        mostra(traduzioni, if (deepl.isNotBlank()) "DeepL" else email.ifEmpty { "senza email, circa 3 brani al giorno" })
+        val token = preferenze.getString(TestoActivity.CHIAVE_GENIUS, "").orEmpty()
         mostra(genius, if (token.isBlank()) "manca" else "inserito")
         mostra(aggiornamenti, Stato.esito(this))
     }
