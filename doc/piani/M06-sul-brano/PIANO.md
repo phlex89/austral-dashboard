@@ -72,7 +72,7 @@ Si chiude quando la versione è pubblicata e il box l'ha ricevuta.
 - [x] Prove sull'emulatore.
 - [x] Guida, riferimento, decisioni (le due fonti e perché; il token solo sul box).
 - [x] Prova della catena di aggiornamento sull'emulatore (manifest cambiato).
-- [ ] Rilascio con `./release.sh minor`.
+- [x] Rilascio con `./release.sh minor`: v0.11.0.
 - [ ] Prove sul box (Prove manuali).
 
 **Rischi.**
@@ -84,7 +84,7 @@ Si chiude quando la versione è pubblicata e il box l'ha ricevuta.
 
 | Prova | Esito |
 |---|---|
-| Il box riceve la versione nuova senza conferma | da provare |
+| Il box riceve la 0.11.0 senza conferma | da provare |
 | «Info» apre la pagina e Wikipedia si legge bene guidando da fermi | da provare |
 | Il token incollato dal browser del box fa comparire Genius | da provare |
 | «Traduci» su Genius con l'email inserita | da provare |
@@ -94,3 +94,4 @@ Si chiude quando la versione è pubblicata e il box l'ha ricevuta.
 - 2026-12-02: richiesta dell'utente, scelte le due fonti e la traduzione con MyMemory (D-2). Wikipedia provata dal Mac; Genius in attesa del token.
 - 2026-12-02: codice scritto da un agente in un worktree (`m06-sul-brano`), poi revisione. Corretti dopo la revisione: la traduzione va una fonte alla volta (prima, se Wikipedia finiva il limite, si perdeva anche Genius già tradotto); «Salva» con il campo vuoto non cancella più il token, c'è «Togli il token»; titoli delle sezioni in grassetto; tasti in alto nella schermata del testo allineati (`isBaselineAligned`). 135 test passati. Sull'emulatore `box`, con una release firmata sopra la 0.9.0: «La cura» (voce italiana, senza token la scheda Genius rimanda alle Impostazioni), token inserito dalla schermata, «Bohemian Rhapsody - Remastered 2011» (Genius 2 551 caratteri e voce italiana), «Traduci» su Genius senza email, brano inventato («Niente su questo brano» due volte), tasto «Info» dalla schermata del testo. Non provati sull'emulatore: voce solo inglese tradotta (stesso codice di Genius, per non finire il limite), token sbagliato (il 401 è provato con `curl`).
 - 2026-12-02: catena provata sull'emulatore `box`: M06 costruita con `versionCode` 16 e installata come installatrice di sé stessa ha ricevuto da sola, senza conferma, la 0.10.0 pubblicata (codice 17); la build normale di M06 si è poi installata sopra con `adb install -r` (stessa firma).
+- 2026-12-02: pubblicata la v0.11.0 (codice 18, 620 KB). Restano le prove sul box.
