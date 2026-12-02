@@ -47,7 +47,7 @@ Il manifest non cambia. Si chiude quando la versione è pubblicata e il box l'ha
 - [x] Codice e test.
 - [x] Chiave dall'utente, prova di DeepL con `curl` e sull'emulatore.
 - [x] Guida, riferimento, decisioni.
-- [ ] Rilascio con `./release.sh minor`.
+- [x] Rilascio con `./release.sh minor`: v0.12.0.
 - [ ] Prove sul box (Prove manuali).
 
 **Rischi.**
@@ -58,7 +58,7 @@ Il manifest non cambia. Si chiude quando la versione è pubblicata e il box l'ha
 
 | Prova | Esito |
 |---|---|
-| Il box riceve la versione nuova senza conferma | da provare |
+| Il box riceve la 0.12.0 senza conferma | da provare |
 | Con la chiave, «Traduci» funziona su un testo e su «Sul brano» | da provare |
 | Impostazioni → Traduzione dei testi mostra l'uso di DeepL | da provare |
 
@@ -66,3 +66,4 @@ Il manifest non cambia. Si chiude quando la versione è pubblicata e il box l'ha
 
 - 2026-12-02: richiesta dell'utente dopo M06. Piano scritto; DeepL in attesa della chiave.
 - 2026-12-02: codice scritto da un agente nel worktree `m07-deepl`, poi revisione (la scrittura del corpo della richiesta dentro il `try`). Con la chiave dell'utente, dal Mac: `usage` (limite 1 000 000), `translate`, 403 con chiave sbagliata; «Ciao, come stai?» torna come `LMO`, quindi «già in italiano» ora guarda anche se la traduzione è uguale all'originale (`giaItaliano`). 141 test passati. Sull'emulatore `box`: chiave inserita dalla pagina, uso letto da DeepL, testo di «Yellow» tradotto, «La cura» senza tasto «Traduci», «Sul brano» di «Dial Drunk» con Genius tradotto. Non provati: una voce di Wikipedia solo inglese (il brano scelto aveva la voce italiana), il limite del mese.
+- 2026-12-02: pubblicata la v0.12.0 (codice 19, 625 KB). Restano le prove sul box.
