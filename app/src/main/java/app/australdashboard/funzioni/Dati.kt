@@ -26,6 +26,7 @@ data class Musica(
     val app: String,
     val pacchetto: String,
     val durataMs: Long = 0,
+    val id: String = "",
 )
 
 data class Luogo(val lat: Double, val lon: Double) : Serializable

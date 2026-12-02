@@ -42,6 +42,7 @@ class TestoActivity : Schermata() {
     private lateinit var colonnaRighe: LinearLayout
     private lateinit var segui: Button
     private lateinit var playPausa: ImageView
+    private lateinit var iconaTempi: ImageView
     private lateinit var barra: LinearLayout
     private lateinit var binario: FrameLayout
     private lateinit var avanzamento: View
@@ -108,15 +109,23 @@ class TestoActivity : Schermata() {
                 setOnClickListener { cambiaSpostamento(PASSO_SPOSTAMENTO_MS) }
             }, LinearLayout.LayoutParams(dp(120), dp(64)))
         }
+        iconaTempi = tastoMusica(R.drawable.ic_cursori, "Regola i tempi del testo") {
+            mostraTempi = !mostraTempi
+            aggiornaTempi()
+        }.apply {
+            setPadding(0, dp(14), 0, dp(14))
+            visibility = View.GONE
+        }
         val rigaBrano = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(40), 0, dp(32), dp(8))
             addView(brano, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(tempi)
+            addView(iconaTempi, LinearLayout.LayoutParams(dp(80), dp(64)).apply { marginStart = dp(12) })
             setOnClickListener {
                 mostraTempi = !mostraTempi
-                tempi.visibility = if (mostraTempi && caricato?.sincronizzato == true) View.VISIBLE else View.GONE
+                aggiornaTempi()
             }
         }
         nota = secondario("", 20f).apply {
@@ -282,7 +291,7 @@ class TestoActivity : Schermata() {
         tradotte = emptyList()
         traduzione = null
         traduci.visibility = View.GONE
-        tempi.visibility = View.GONE
+        aggiornaTempi()
         mostraNota("")
         corrente = -1
         colonnaRighe.removeAllViews()
@@ -328,7 +337,7 @@ class TestoActivity : Schermata() {
         righe = originali
         tradotte = traduzioni
         traduci.visibility = View.VISIBLE
-        tempi.visibility = if (nuovo.sincronizzato && mostraTempi) View.VISIBLE else View.GONE
+        aggiornaTempi()
         mostraSpostamento()
         aggiornaTasto()
         mostraNota("")
@@ -413,6 +422,13 @@ class TestoActivity : Schermata() {
         aggiornaRiga()
         val valore = spostamento
         Thread { FonteTesti.salvaSpostamento(archivio, perBrano, valore) }.start()
+    }
+
+    private fun aggiornaTempi() {
+        val sincronizzato = caricato?.sincronizzato == true
+        tempi.visibility = if (mostraTempi && sincronizzato) View.VISIBLE else View.GONE
+        iconaTempi.visibility = if (sincronizzato) View.VISIBLE else View.GONE
+        iconaTempi.imageTintList = ColorStateList.valueOf(if (mostraTempi) accento else Color.WHITE)
     }
 
     private fun mostraSpostamento() {

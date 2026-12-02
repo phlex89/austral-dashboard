@@ -24,6 +24,7 @@ import app.australdashboard.funzioni.Meteo
 import app.australdashboard.funzioni.Musica
 import app.australdashboard.funzioni.Ordine
 import app.australdashboard.funzioni.Playlists
+import app.australdashboard.funzioni.Recenti
 import app.australdashboard.funzioni.StatoSistema
 import app.australdashboard.funzioni.StatoWifi
 import app.australdashboard.temi.Ui.ADATTA
@@ -219,6 +220,7 @@ object Solari : Tema {
 
     private class HomeSolari(private val s: Schermata, private val azioni: AzioniHome) : VistaHome {
         private val playlist = Playlists.elenco(s)
+        private val brani = Recenti.elenco(s)
         private val cifreOra = List(4) { piastra(s, "0", 150, perni = true) }
         private val giorniSettimana = "LMMGVSD".map { piastra(s, it.toString(), 28, SECONDARIO, 3) }
         private val giorno = piastra(s, "", 34, margine = 14, maiuscolo = true)
@@ -272,7 +274,7 @@ object Solari : Tema {
             primaRiga.addView(boxMeteo(), lp(0, TUTTO, 1f))
             radice.addView(primaRiga, lp(TUTTO, 286))
             radice.addView(boxMusica(), lp(TUTTO, 200))
-            if (playlist.isNotEmpty()) radice.addView(rigaPlaylist(), lp(TUTTO, 120))
+            if (playlist.isNotEmpty() || brani.isNotEmpty()) radice.addView(rigaPlaylist(), lp(TUTTO, 120))
             val ultima = Ui.riga(s, 24, Gravity.NO_GRAVITY)
             ultima.addView(boxApp(), lp(0, TUTTO, 1f))
             ultima.addView(servizi(), lp(360, TUTTO))
@@ -391,6 +393,28 @@ object Solari : Tema {
                     )
                 }
                 riga.addView(Ui.premibile(pannello, ONDA, "Riproduci la playlist ${p.nome}") { azioni.playlist(p) }, lp(0, TUTTO, 1f))
+            }
+            for (b in brani) {
+                val titolo = Ui.testo(s, 24, CARATTERI, grassetto, 26, b.titolo, maiuscolo = true, righe = 2).apply {
+                    letterSpacing = 1 / 28f
+                }
+                val artista = Ui.testo(s, 20, SECONDARIO, medio, 22, b.artista, maiuscolo = true)
+                val testi = Ui.colonna(s, 4, Gravity.CENTER_VERTICAL)
+                testi.addView(titolo, lp(TUTTO, ADATTA))
+                if (b.artista.isNotEmpty()) testi.addView(artista, lp(TUTTO, ADATTA))
+                testi.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                    if (artista.visibility == View.VISIBLE && (titolo.lineCount > 1 || titolo.height + artista.height > testi.height)) {
+                        artista.visibility = View.GONE
+                    }
+                }
+                val pannello = Ui.riga(s, 14).apply {
+                    background = pieno(PANNELLO, 8, 2, BORDO)
+                    setPadding(16, 0, 16, 0)
+                    addView(Ui.icona(s, R.drawable.ic_musica, AMBRA), lp(36, 36))
+                    addView(testi, lp(0, TUTTO, 1f))
+                }
+                val descrizione = "Riproduci ${b.titolo}" + if (b.artista.isNotEmpty()) " di ${b.artista}" else ""
+                riga.addView(Ui.premibile(pannello, ONDA, descrizione) { azioni.brano(b) }, lp(0, TUTTO, 1f))
             }
             return riga
         }

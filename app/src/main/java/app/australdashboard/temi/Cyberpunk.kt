@@ -36,6 +36,8 @@ import app.australdashboard.funzioni.Musica
 import app.australdashboard.funzioni.Ordine
 import app.australdashboard.funzioni.Playlist
 import app.australdashboard.funzioni.Playlists
+import app.australdashboard.funzioni.Recenti
+import app.australdashboard.funzioni.Brano
 import app.australdashboard.funzioni.StatoSistema
 import app.australdashboard.funzioni.StatoWifi
 import app.australdashboard.temi.Ui.ADATTA
@@ -180,6 +182,7 @@ object Cyberpunk : Tema {
         private val iconaPlay = Ui.icona(s, R.drawable.ic_pausa, SFONDO)
         private lateinit var play: View
         private val playlist = Playlists.elenco(s)
+        private val brani = Recenti.elenco(s)
         private val chipPioggia = etichetta(s, "", 14, 1).apply { visibility = View.GONE }
         private val wifi = Ui.colonna(s, 4, Gravity.CENTER)
         private val iconaWifi = Ui.icona(s, R.drawable.ic_wifi_spento, SECONDARIO)
@@ -363,6 +366,40 @@ object Cyberpunk : Tema {
             return c
         }
 
+        private fun bottoneBrano(b: Brano, inRiga: Boolean): View {
+            val c = FrameLayout(s)
+            val contenuto = Ui.riga(s, 14)
+            if (inRiga) contenuto.addView(Ui.icona(s, R.drawable.ic_musica, GIALLO), lp(32, 32))
+            val titolo = Ui.adatta(
+                testo(s, 24, TESTO, false, 26, b.titolo, righe = 2).apply { gravity = Gravity.CENTER_VERTICAL },
+                16,
+                24,
+            )
+            val artista = testo(s, 20, SECONDARIO, false, 22, b.artista)
+            val testi = Ui.colonna(s, 2, Gravity.CENTER_VERTICAL)
+            testi.addView(titolo, lp(TUTTO, ADATTA))
+            if (b.artista.isNotEmpty()) testi.addView(artista, lp(TUTTO, ADATTA))
+            testi.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                if (artista.visibility == View.VISIBLE && (titolo.lineCount > 1 || titolo.height + artista.height > testi.height)) {
+                    artista.visibility = View.GONE
+                }
+            }
+            contenuto.addView(testi, lp(0, TUTTO, 1f))
+            contenuto.setPadding(if (inRiga) 20 else 14, 2, 14, 2)
+            c.addView(contenuto, lpf(TUTTO, TUTTO))
+            c.addView(
+                triangolo(s),
+                lpf(16, 16, Gravity.BOTTOM or Gravity.END).apply {
+                    rightMargin = 2
+                    bottomMargin = 2
+                },
+            )
+            taglia(c, TASTO, 14, contorno = CONTORNO)
+            val descrizione = "Riproduci ${b.titolo}" + if (b.artista.isNotEmpty()) " di ${b.artista}" else ""
+            Ui.premibile(c, ONDA, descrizione) { azioni.brano(b) }
+            return c
+        }
+
         private fun griglia(): View {
             val g = Ui.colonna(s, 20)
             AppHome.elenco(s).withIndex().chunked(2).forEach { coppia ->
@@ -417,7 +454,7 @@ object Cyberpunk : Tema {
             copertina.setBackgroundColor(TASTO)
             tagliaImmagine(copertina, 24)
             Ui.premibile(copertina, ONDA, "Apri l'app della musica") { azioni.apriMusica() }
-            if (playlist.isEmpty()) {
+            if (playlist.isEmpty() && brani.isEmpty()) {
                 inAscolto.addView(
                     copertina,
                     lp(470, 470).apply {
@@ -430,6 +467,7 @@ object Cyberpunk : Tema {
                 rigaCopertina.addView(copertina, lp(400, 400))
                 val colonnaPlaylist = Ui.colonna(s, 20)
                 playlist.forEach { colonnaPlaylist.addView(bottonePlaylist(it, false), lp(TUTTO, 0, 1f)) }
+                brani.forEach { colonnaPlaylist.addView(bottoneBrano(it, false), lp(TUTTO, 0, 1f)) }
                 rigaCopertina.addView(colonnaPlaylist, lp(0, TUTTO, 1f))
                 inAscolto.addView(rigaCopertina, lp(TUTTO, 400).apply { topMargin = 18 })
             }
@@ -468,9 +506,14 @@ object Cyberpunk : Tema {
             fermo.addView(testataFermo, lp(TUTTO, 42))
             val grande = Ui.adatta(testo(s, 150, TESTO, true, 140, "Spotify", maiuscolo = true), 80, 150)
             fermo.addView(grande, lp(TUTTO, 184).apply { topMargin = 8; bottomMargin = -22 })
-            if (playlist.isNotEmpty()) {
+            if (playlist.isNotEmpty() || brani.isNotEmpty()) {
                 val righePlaylist = Ui.colonna(s, 20)
                 playlist.forEach { righePlaylist.addView(bottonePlaylist(it, true), lp(TUTTO, 120)) }
+                if (brani.isNotEmpty()) {
+                    val rigaBrani = Ui.riga(s, 20, Gravity.NO_GRAVITY)
+                    brani.forEach { rigaBrani.addView(bottoneBrano(it, true), lp(0, TUTTO, 1f)) }
+                    righePlaylist.addView(rigaBrani, lp(TUTTO, 100))
+                }
                 fermo.addView(righePlaylist, lp(TUTTO, ADATTA).apply { topMargin = 20 })
             }
             fermo.addView(View(s), lp(TUTTO, 0, 1f))

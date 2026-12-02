@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Handler
@@ -17,6 +18,7 @@ import android.view.FrameMetrics
 import android.view.ViewTreeObserver
 import android.view.Window
 import app.australdashboard.aggiornamenti.AggiornamentoJob
+import app.australdashboard.funzioni.Brano
 import app.australdashboard.funzioni.FonteMeteo
 import app.australdashboard.funzioni.Lettore
 import app.australdashboard.funzioni.Luogo
@@ -25,6 +27,7 @@ import app.australdashboard.funzioni.Playlist
 import app.australdashboard.funzioni.Playlists
 import app.australdashboard.funzioni.Sistema
 import app.australdashboard.funzioni.Posizione
+import app.australdashboard.funzioni.Recenti
 import app.australdashboard.temi.AppHome
 import app.australdashboard.temi.AzioniHome
 import app.australdashboard.temi.Temi
@@ -50,6 +53,13 @@ class HomeActivity : Schermata(), AzioniHome {
 
     private val orologio = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = vista.mostraOra(Date())
+    }
+
+    private val cambioRecenti = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        if (firma() != appCostruite) {
+            costruisci()
+            vista.mostraMusica(lettore?.ultima)
+        }
     }
 
     private val controlloMeteo = object : Runnable {
@@ -89,6 +99,7 @@ class HomeActivity : Schermata(), AzioniHome {
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
         })
         lettore = Lettore(this) { vista.mostraMusica(it) }.also { it.avvia() }
+        getSharedPreferences(Recenti.ARCHIVIO, MODE_PRIVATE).registerOnSharedPreferenceChangeListener(cambioRecenti)
         vista.mostraSistema(Sistema.stato(this))
         smettiDiOsservare = Sistema.osserva(this) { principale.post { vista.mostraSistema(Sistema.stato(this)) } }
         if (!Posizione.permessoConcesso(this) && !permessoChiesto) {
@@ -100,6 +111,7 @@ class HomeActivity : Schermata(), AzioniHome {
 
     override fun onStop() {
         principale.removeCallbacks(controlloMeteo)
+        getSharedPreferences(Recenti.ARCHIVIO, MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(cambioRecenti)
         lettore?.ferma()
         lettore = null
         smettiDiOsservare?.invoke()
@@ -194,9 +206,12 @@ class HomeActivity : Schermata(), AzioniHome {
     }
 
 
-    override fun playlist(playlist: Playlist) = Playlists.apri(this, playlist)
+    override fun playlist(playlist: Playlist) = Playlists.apri(this, playlist.link)
 
-    private fun firma() = AppHome.firma(this) + "|" + Playlists.aTesto(Playlists.elenco(this))
+    override fun brano(brano: Brano) = Playlists.apri(this, brano.link)
+
+    private fun firma() =
+        AppHome.firma(this) + "|" + Playlists.aTesto(Playlists.elenco(this)) + "|" + Recenti.aTesto(Recenti.elenco(this))
 
     private fun misuraPrimoFrame(creazione: Long) {
         val osservatore = window.decorView.viewTreeObserver

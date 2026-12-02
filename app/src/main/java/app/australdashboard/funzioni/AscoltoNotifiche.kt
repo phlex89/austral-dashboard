@@ -7,7 +7,10 @@ class AscoltoNotifiche : NotificationListenerService() {
     private var ultimo: String? = null
 
     override fun onListenerConnected() {
-        lettore = Lettore(this) { musica -> scaricaTesto(musica) }.also { it.avvia() }
+        lettore = Lettore(this) { musica ->
+            Recenti.registra(this, musica)
+            scaricaTesto(musica)
+        }.also { it.avvia() }
     }
 
     override fun onListenerDisconnected() {

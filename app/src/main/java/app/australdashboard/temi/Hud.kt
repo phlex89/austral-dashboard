@@ -39,6 +39,7 @@ import app.australdashboard.funzioni.Meteo
 import app.australdashboard.funzioni.Musica
 import app.australdashboard.funzioni.Ordine
 import app.australdashboard.funzioni.Playlists
+import app.australdashboard.funzioni.Recenti
 import app.australdashboard.funzioni.StatoSistema
 import app.australdashboard.funzioni.StatoWifi
 import app.australdashboard.temi.Ui.ADATTA
@@ -258,6 +259,7 @@ object Hud : Tema {
         private val artista = cond(s, 32, SECONDARIO, "", false, 0, 38)
         private val iconaPlay = Ui.icona(s, R.drawable.ic_pausa, SFONDO)
         private val playlist = Playlists.elenco(s)
+        private val brani = Recenti.elenco(s)
 
         override val view: View = costruisci()
 
@@ -271,7 +273,7 @@ object Hud : Tema {
             primaRiga.addView(boxOra(), lp(640, TUTTO))
             primaRiga.addView(servizi(), lp(250, TUTTO))
             radice.addView(primaRiga, lp(TUTTO, 682))
-            if (playlist.isEmpty()) {
+            if (playlist.isEmpty() && brani.isEmpty()) {
                 radice.addView(boxMusica(), lp(TUTTO, 0, 150f).apply { topMargin = 24 })
                 radice.addView(boxApp(), lp(TUTTO, 0, 130f).apply { topMargin = 20 })
             } else {
@@ -450,6 +452,20 @@ object Hud : Tema {
                 corpo.addView(Ui.icona(s, R.drawable.hud_playlist, CIANO), lp(40, 40))
                 corpo.addView(cond(s, 30, TESTO, p.nome, true, 0, 34, false, 3), lp(0, ADATTA, 1f))
                 angoli(Ui.premibile(corpo, ONDA, "Riproduci la playlist ${p.nome}") { azioni.playlist(p) }, LINEA_FORTE, 14f)
+                riga.addView(corpo, lp(0, TUTTO, 1f))
+            }
+            for (b in brani) {
+                val corpo = Ui.riga(s, 14).apply {
+                    background = Ui.bordo(LINEA, 2, PANNELLO)
+                    setPadding(20, 0, 20, 0)
+                }
+                val testi = Ui.colonna(s, 2).apply {
+                    addView(cond(s, 26, TESTO, b.titolo, true, 0, 30, false, 2), lp(TUTTO, ADATTA))
+                    if (b.artista.isNotEmpty()) addView(cond(s, 22, SECONDARIO, b.artista, false, 0, 26), lp(TUTTO, ADATTA))
+                }
+                corpo.addView(Ui.icona(s, R.drawable.ic_musica, CIANO), lp(40, 40))
+                corpo.addView(testi, lp(0, ADATTA, 1f))
+                angoli(Ui.premibile(corpo, ONDA, "Riproduci ${b.titolo}${if (b.artista.isEmpty()) "" else " di ${b.artista}"}") { azioni.brano(b) }, LINEA_FORTE, 14f)
                 riga.addView(corpo, lp(0, TUTTO, 1f))
             }
             return riga

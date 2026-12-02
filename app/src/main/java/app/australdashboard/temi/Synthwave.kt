@@ -36,6 +36,7 @@ import app.australdashboard.funzioni.Meteo
 import app.australdashboard.funzioni.Musica
 import app.australdashboard.funzioni.Ordine
 import app.australdashboard.funzioni.Playlists
+import app.australdashboard.funzioni.Recenti
 import app.australdashboard.funzioni.StatoSistema
 import app.australdashboard.funzioni.StatoWifi
 import app.australdashboard.temi.Ui.ADATTA
@@ -292,6 +293,7 @@ object Synthwave : Tema {
     private class HomeSynthwave(private val s: Schermata, private val azioni: AzioniHome) : VistaHome {
         private val aw = audiowide(s)
         private val playlist = Playlists.elenco(s)
+        private val brani = Recenti.elenco(s)
         private val ora = sfumato(s, 150, aw, 150).apply { translationY = -22f }
         private val misuraTitolo = Paint().apply { typeface = aw; textSize = 54f }
         private val data = Ui.testo(s, 34, TESTO, normale, 40).apply { letterSpacing = 0.06f }
@@ -434,7 +436,7 @@ object Synthwave : Tema {
             fascia.addView(inAscolto, lpf(TUTTO, TUTTO))
             fascia.addView(fermo, lpf(TUTTO, TUTTO))
             sezione.addView(fascia, lp(TUTTO, 420))
-            if (playlist.isNotEmpty()) sezione.addView(righePlaylist(), lp(TUTTO, 120))
+            if (playlist.isNotEmpty() || brani.isNotEmpty()) sezione.addView(righePlaylist(), lp(TUTTO, 120))
             mostraMusica(null)
             return sezione
         }
@@ -454,6 +456,26 @@ object Synthwave : Tema {
                 }
                 arrotonda(pulsante, 28f)
                 riga.addView(Ui.premibile(pulsante, ONDA, "Riproduci la playlist ${p.nome}") { azioni.playlist(p) }, lp(0, TUTTO, 1f))
+            }
+            for (b in brani) {
+                val titolo = Ui.testo(s, 24, TESTO, medio, 27, b.titolo, righe = 2)
+                val artista = Ui.testo(s, 20, SECONDARIO, normale, 22, b.artista)
+                val testi = Ui.colonna(s, 4, Gravity.CENTER_VERTICAL)
+                testi.addView(titolo, lp(TUTTO, ADATTA))
+                if (b.artista.isNotEmpty()) testi.addView(artista, lp(TUTTO, ADATTA))
+                testi.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                    if (artista.visibility == View.VISIBLE && (titolo.lineCount > 1 || titolo.height + artista.height > testi.height)) {
+                        artista.visibility = View.GONE
+                    }
+                }
+                val pulsante = Ui.riga(s, 14).apply {
+                    background = superficie(28f, CONTORNO, 2)
+                    setPadding(18, 0, 18, 0)
+                    addView(testi, lp(0, TUTTO, 1f))
+                }
+                arrotonda(pulsante, 28f)
+                val descrizione = "Riproduci ${b.titolo}" + if (b.artista.isNotEmpty()) " di ${b.artista}" else ""
+                riga.addView(Ui.premibile(pulsante, ONDA, descrizione) { azioni.brano(b) }, lp(0, TUTTO, 1f))
             }
             return riga
         }

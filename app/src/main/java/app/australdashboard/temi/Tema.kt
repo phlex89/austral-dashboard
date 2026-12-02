@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.graphics.Typeface
 import android.view.View
 import app.australdashboard.Schermata
+import app.australdashboard.funzioni.Brano
 import app.australdashboard.funzioni.Distributore
 import app.australdashboard.funzioni.ElencoBenzinai
 import app.australdashboard.funzioni.Meteo
@@ -64,6 +65,7 @@ interface AzioniHome {
     fun bluetoothDettaglio()
     fun temaSuccessivo()
     fun playlist(playlist: Playlist)
+    fun brano(brano: Brano)
 }
 
 interface AzioniBenzinai {

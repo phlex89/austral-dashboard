@@ -8,7 +8,7 @@ import android.net.Uri
 data class Playlist(val nome: String, val link: String)
 
 object Playlists {
-    const val MASSIMO = 3
+    const val MASSIMO = 2
     private const val ARCHIVIO = "playlist"
     private const val CHIAVE = "elenco"
     private val urlRegex = Regex("""https?://[^\s]+""")
@@ -18,7 +18,7 @@ object Playlists {
 
     fun elenco(context: Context): List<Playlist> {
         val testo = context.getSharedPreferences(ARCHIVIO, Context.MODE_PRIVATE).getString(CHIAVE, "") ?: ""
-        return daTesto(testo)
+        return daTesto(testo).takeLast(MASSIMO)
     }
 
     fun aggiungi(context: Context, playlist: Playlist) =
@@ -29,8 +29,8 @@ object Playlists {
         if (indice in attuali.indices) salva(context, attuali.filterIndexed { i, _ -> i != indice })
     }
 
-    fun apri(context: Context, playlist: Playlist) {
-        if (!avvia(context, uriDaAprire(playlist.link))) avvia(context, playlist.link)
+    fun apri(context: Context, link: String) {
+        if (!avvia(context, uriDaAprire(link))) avvia(context, link)
     }
 
     private fun avvia(context: Context, uri: String): Boolean = try {

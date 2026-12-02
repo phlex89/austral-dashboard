@@ -37,6 +37,7 @@ import app.australdashboard.funzioni.Meteo
 import app.australdashboard.funzioni.Musica
 import app.australdashboard.funzioni.Ordine
 import app.australdashboard.funzioni.Playlists
+import app.australdashboard.funzioni.Recenti
 import app.australdashboard.funzioni.StatoSistema
 import app.australdashboard.funzioni.StatoWifi
 import app.australdashboard.temi.Ui.ADATTA
@@ -319,6 +320,7 @@ object ArtDeco : Tema {
     private class HomeArtDeco(private val s: Schermata, private val azioni: AzioniHome) : VistaHome {
         private val limelight = limelight(s)
         private val playlist = Playlists.elenco(s)
+        private val brani = Recenti.elenco(s)
         private val ora = Ui.testo(s, 140, AVORIO, limelight, 128).apply {
             letterSpacing = 2f / 140
             gravity = Gravity.CENTER_HORIZONTAL
@@ -528,11 +530,22 @@ object ArtDeco : Tema {
                 }
                 riga.addView(Ui.premibile(cella, ONDA, "Riproduci la playlist ${p.nome}") { azioni.playlist(p) }, lp(0, 120, 1f))
             }
+            brani.forEach { b ->
+                val cella = Ui.colonna(s, 2, Gravity.CENTER).apply {
+                    background = Cornice(FILETTO_ESTERNO, FILETTO_INTERNO, 8, false)
+                    setPadding(16, 0, 16, 0)
+                    addView(Ui.testo(s, 24, AVORIO, corsivo, 28, b.titolo, righe = 2).apply { gravity = Gravity.CENTER }, lp(TUTTO, ADATTA))
+                    if (b.artista.isNotEmpty()) {
+                        addView(Ui.testo(s, 20, SABBIA, corsivo, 24, b.artista).apply { gravity = Gravity.CENTER }, lp(TUTTO, ADATTA))
+                    }
+                }
+                riga.addView(Ui.premibile(cella, ONDA, "Riproduci ${b.titolo}${if (b.artista.isEmpty()) "" else " di ${b.artista}"}") { azioni.brano(b) }, lp(0, 120, 1f))
+            }
             return riga
         }
 
         private fun aggiungiPlaylist(colonna: LinearLayout) {
-            if (playlist.isEmpty()) return
+            if (playlist.isEmpty() && brani.isEmpty()) return
             colonna.addView(FilettoRombo(s), lp(420, 18).apply { topMargin = 16; bottomMargin = 16 })
             colonna.addView(rigaPlaylist(), lp(TUTTO, 120))
         }

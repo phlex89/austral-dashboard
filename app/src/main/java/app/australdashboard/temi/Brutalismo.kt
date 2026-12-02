@@ -27,6 +27,7 @@ import app.australdashboard.funzioni.Meteo
 import app.australdashboard.funzioni.Musica
 import app.australdashboard.funzioni.Ordine
 import app.australdashboard.funzioni.Playlists
+import app.australdashboard.funzioni.Recenti
 import app.australdashboard.funzioni.StatoSistema
 import app.australdashboard.funzioni.StatoWifi
 import app.australdashboard.temi.Ui.ADATTA
@@ -371,7 +372,8 @@ object Brutalismo : Tema {
 
         private fun rigaPlaylist(): View? {
             val elenco = Playlists.elenco(s)
-            if (elenco.isEmpty()) return null
+            val brani = Recenti.elenco(s)
+            if (elenco.isEmpty() && brani.isEmpty()) return null
             val riga = Ui.riga(s, 20, Gravity.NO_GRAVITY)
             elenco.forEach { p ->
                 val colonna = Ui.colonna(s, 4, Gravity.CENTER_VERTICAL).apply {
@@ -385,6 +387,22 @@ object Brutalismo : Tema {
                 )
                 riga.addView(
                     Ui.premibile(colonna, ONDA, "Riproduci la playlist ${p.nome}") { azioni.playlist(p) },
+                    lp(0, TUTTO, 1f),
+                )
+            }
+            brani.forEach { b ->
+                val colonna = Ui.colonna(s, 4, Gravity.CENTER_VERTICAL).apply {
+                    background = Ui.bordo(TESTO, BORDO)
+                    setPadding(12, 0, 12, 0)
+                }
+                colonna.addView(Ui.icona(s, R.drawable.ic_musica, ROSSO), lp(22, 22))
+                colonna.addView(
+                    Ui.testo(s, 24, TESTO, condensato, 26, b.titolo, maiuscolo = true, righe = 2),
+                    lp(TUTTO, ADATTA),
+                )
+                if (b.artista.isNotEmpty()) colonna.addView(Ui.testo(s, 20, SECONDARIO, condensato, 22, b.artista), lp(TUTTO, ADATTA))
+                riga.addView(
+                    Ui.premibile(colonna, ONDA, "Riproduci ${b.titolo}${if (b.artista.isEmpty()) "" else " di ${b.artista}"}") { azioni.brano(b) },
                     lp(0, TUTTO, 1f),
                 )
             }

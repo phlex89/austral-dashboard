@@ -22,6 +22,7 @@ Perché il progetto è fatto così. Una voce `##` per decisione, con la più rec
 - [Il testo delle canzoni nel launcher, da LRCLIB](#il-testo-delle-canzoni-nel-launcher-da-lrclib)
 - [La traduzione dei testi, da MyMemory](#la-traduzione-dei-testi-da-mymemory)
 - [Testi sul box, tempi corretti, Conviene dai rifornimenti](#testi-sul-box-tempi-corretti-conviene-dai-rifornimenti)
+- [Brani recenti nella Home e playlist a due](#brani-recenti-nella-home-e-playlist-a-due)
 <!-- /indice -->
 
 ## Kotlin e View native, senza dipendenze
@@ -201,4 +202,16 @@ Ordini di grandezza stimati: APK sotto i 300 KB e 20–30 MB di memoria con le V
 - I tempi di LRCLIB a volte sono avanti o indietro di qualche secondo rispetto alla versione che suona. La correzione è per brano perché l'errore dipende dalla versione caricata.
 - «Conviene» con 40 litri fissi favoriva i distributori lontani per chi fa pieni più piccoli; ora la media degli ultimi cinque pieni completi e il consumo tra pieni.
 - Il brano finto con Chrome dipendeva dal rendering della pagina, che sull'emulatore restava nero. `provamusica` crea una `MediaSession` in poche righe, senza rete né audio; è un modulo a parte, che `release.sh` non costruisce e non pubblica.
+
+## Brani recenti nella Home e playlist a due
+
+**In breve.** Deciso il 2026-12-02 su richiesta: la riga delle playlist tiene al massimo due playlist e, accanto, gli ultimi due brani ascoltati su Spotify, per farli ripartire con un tocco. I brani si registrano nel servizio delle notifiche, sempre acceso, e partono con lo stesso link `spotify:…:play` delle playlist. Nessuna riga nuova nella Home.
+
+**Dettagli.**
+
+- Solo Spotify: per far ripartire un brano serve il suo id, che Spotify mette in `METADATA_KEY_MEDIA_ID` come `spotify:track:<id>`. Le altre app non danno un riferimento riapribile; un brano senza id non si registra. Da provare sul box che l'id ci sia e che `spotify:track:<id>:play` lo faccia partire.
+- L'elenco esclude il brano in ascolto: un brano entra quando ne parte un altro, così le caselle sono sempre brani da riprendere.
+- Due brani e non tre, e caselle larghe come le playlist: provate sull'emulatore, con tre brani in caselle più strette nei temi con la riga stretta (Matrix, Brutalismo, Art Déco, Synthwave) i titoli si leggevano a quattro lettere. Per lo stesso motivo in Matrix e Synthwave le caselle dei brani non hanno l'icona.
+- La Home si ricostruisce quando cambiano i recenti anche mentre è visibile, come al cambio di tema: un metodo nuovo in ogni tema per aggiornare solo la riga sarebbe costato otto implementazioni per un cambio ogni pochi minuti.
+- Nella pagina Testo il tocco sul titolo per i tempi non si scopriva: un'icona a cursori accanto al titolo fa la stessa cosa.
 

@@ -28,6 +28,7 @@ import app.australdashboard.funzioni.Meteo
 import app.australdashboard.funzioni.Musica
 import app.australdashboard.funzioni.Ordine
 import app.australdashboard.funzioni.Playlists
+import app.australdashboard.funzioni.Recenti
 import app.australdashboard.funzioni.StatoSistema
 import app.australdashboard.funzioni.StatoWifi
 import app.australdashboard.temi.Ui.ADATTA
@@ -131,6 +132,7 @@ object Matrix : Tema {
     private class HomeMatrix(private val s: Schermata, private val azioni: AzioniHome) : VistaHome {
         private val vt = vt(s)
         private val playlist = Playlists.elenco(s)
+        private val brani = Recenti.elenco(s)
         private val ora = Ui.testo(s, 250, VERDE, vt, 210).apply { letterSpacing = -0.016f }
         private val data = Ui.testo(s, 34, VERDE, Ui.mono, 40)
         private val iconaMeteo = Ui.icona(s, R.drawable.ic_nuvoloso, VERDE)
@@ -293,7 +295,7 @@ object Matrix : Tema {
 
             musica.interno.addView(inAscolto, lp(TUTTO, 124))
             musica.interno.addView(fermo, lp(TUTTO, 124))
-            if (playlist.isNotEmpty()) musica.interno.addView(rigaPlaylist(), lp(TUTTO, 120).apply { topMargin = 20 })
+            if (playlist.isNotEmpty() || brani.isNotEmpty()) musica.interno.addView(rigaPlaylist(), lp(TUTTO, 120).apply { topMargin = 20 })
             mostraMusica(null)
             return musica.esterno
         }
@@ -308,6 +310,18 @@ object Matrix : Tema {
                     addView(Ui.testo(s, 28, VERDE, Ui.mono, 32, p.nome, righe = 3), lp(0, ADATTA, 1f))
                 }
                 riga.addView(Ui.premibile(voce, ONDA, "Riproduci la playlist ${p.nome}") { azioni.playlist(p) }, lp(0, TUTTO, 1f))
+            }
+            brani.forEach { b ->
+                val testi = Ui.colonna(s, 2).apply {
+                    addView(Ui.testo(s, 24, VERDE, Ui.mono, 27, b.titolo, righe = 2), lp(TUTTO, ADATTA))
+                    if (b.artista.isNotEmpty()) addView(Ui.testo(s, 20, ATTENUATO, Ui.mono, 24, b.artista), lp(TUTTO, ADATTA))
+                }
+                val voce = Ui.riga(s, 12).apply {
+                    background = Ui.bordo(ATTENUATO, 2)
+                    setPadding(16, 0, 16, 0)
+                    addView(testi, lp(0, ADATTA, 1f))
+                }
+                riga.addView(Ui.premibile(voce, ONDA, "Riproduci ${b.titolo}${if (b.artista.isEmpty()) "" else " di ${b.artista}"}") { azioni.brano(b) }, lp(0, TUTTO, 1f))
             }
             return riga
         }

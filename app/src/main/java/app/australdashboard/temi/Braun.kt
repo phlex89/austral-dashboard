@@ -29,6 +29,7 @@ import app.australdashboard.funzioni.Meteo
 import app.australdashboard.funzioni.Musica
 import app.australdashboard.funzioni.Ordine
 import app.australdashboard.funzioni.Playlists
+import app.australdashboard.funzioni.Recenti
 import app.australdashboard.funzioni.StatoSistema
 import app.australdashboard.funzioni.StatoWifi
 import app.australdashboard.temi.Ui.ADATTA
@@ -279,7 +280,8 @@ object Braun : Tema {
             radice.addView(display(), lp(TUTTO, 290))
             radice.addView(modulo(), lp(TUTTO, 160).apply { topMargin = 12 })
             val playlist = Playlists.elenco(s)
-            if (playlist.isNotEmpty()) radice.addView(preselezioni(playlist), lp(TUTTO, 112).apply { topMargin = 12 })
+            val brani = Recenti.elenco(s)
+            if (playlist.isNotEmpty() || brani.isNotEmpty()) radice.addView(preselezioni(playlist, brani), lp(TUTTO, 112).apply { topMargin = 12 })
             radice.addView(tastierino(), lp(TUTTO, 0, 1f).apply { topMargin = 16 })
             radice.addView(sistema(), lp(TUTTO, 112).apply { topMargin = 16 })
             return radice
@@ -383,7 +385,7 @@ object Braun : Tema {
             return sezione
         }
 
-        private fun preselezioni(playlist: List<app.australdashboard.funzioni.Playlist>): View {
+        private fun preselezioni(playlist: List<app.australdashboard.funzioni.Playlist>, brani: List<app.australdashboard.funzioni.Brano>): View {
             val riga = Ui.riga(s, 20)
             playlist.forEachIndexed { i, p ->
                 val corpo = Ui.riga(s, 16).apply {
@@ -400,6 +402,30 @@ object Braun : Tema {
                     lp(0, 104, 1f),
                 )
                 riga.addView(Ui.premibile(corpo, ONDA, "Riproduci la playlist ${p.nome}") { azioni.playlist(p) }, lp(0, TUTTO, 1f))
+            }
+            for (b in brani) {
+                val corpo = Ui.riga(s, 16).apply {
+                    background = arrotondato(TASTO, 24, ANELLO, 3)
+                    clipToOutline = true
+                    setPadding(16, 0, 20, 0)
+                }
+                corpo.addView(FrameLayout(s).apply {
+                    background = conca(Tipo.SCURO)
+                    addView(Ui.icona(s, R.drawable.ic_musica, TESTO), lpf(32, 32, Gravity.CENTER))
+                }, lp(56, 56))
+                val titolo = Ui.testo(s, 24, TESTO, normale, 28, b.titolo, righe = 2)
+                val artista = Ui.testo(s, 20, SECONDARIO, normale, 22, b.artista)
+                val testi = Ui.colonna(s, 4, Gravity.CENTER_VERTICAL)
+                testi.addView(titolo, lp(TUTTO, ADATTA))
+                if (b.artista.isNotEmpty()) testi.addView(artista, lp(TUTTO, ADATTA))
+                testi.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                    if (artista.visibility == View.VISIBLE && (titolo.lineCount > 1 || titolo.height + artista.height > testi.height)) {
+                        artista.visibility = View.GONE
+                    }
+                }
+                corpo.addView(testi, lp(0, 104, 1f))
+                val descrizione = "Riproduci ${b.titolo}" + if (b.artista.isNotEmpty()) " di ${b.artista}" else ""
+                riga.addView(Ui.premibile(corpo, ONDA, descrizione) { azioni.brano(b) }, lp(0, TUTTO, 1f))
             }
             return riga
         }

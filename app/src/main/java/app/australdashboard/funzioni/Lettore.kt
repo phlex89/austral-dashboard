@@ -181,6 +181,7 @@ class Lettore(private val context: Context, private val ascolto: (Musica?) -> Un
             app = etichetta(c.packageName),
             pacchetto = c.packageName,
             durataMs = meta?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0,
+            id = meta?.getString(MediaMetadata.METADATA_KEY_MEDIA_ID) ?: "",
         )
     }
 
@@ -219,7 +220,7 @@ class Lettore(private val context: Context, private val ascolto: (Musica?) -> Un
     private fun uguali(a: Musica?, b: Musica?): Boolean {
         if (a == null || b == null) return a == null && b == null
         return a.titolo == b.titolo && a.artista == b.artista && a.inRiproduzione == b.inRiproduzione &&
-            a.pacchetto == b.pacchetto && a.copertina === b.copertina && a.durataMs == b.durataMs
+            a.pacchetto == b.pacchetto && a.copertina === b.copertina && a.durataMs == b.durataMs && a.id == b.id
     }
 
     companion object {
