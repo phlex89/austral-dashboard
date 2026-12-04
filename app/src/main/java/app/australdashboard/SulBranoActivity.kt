@@ -12,6 +12,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import app.australdashboard.funzioni.Archivio
 import app.australdashboard.funzioni.ChiaveDeepLNonValida
@@ -19,6 +20,8 @@ import app.australdashboard.funzioni.ContoTraduzioni
 import app.australdashboard.funzioni.FonteGenius
 import app.australdashboard.funzioni.FonteWikipedia
 import app.australdashboard.funzioni.LimiteTraduzioni
+import app.australdashboard.funzioni.Lettore
+import app.australdashboard.funzioni.Musica
 import app.australdashboard.funzioni.TokenGeniusNonValido
 import app.australdashboard.funzioni.TraduzioneInfo
 import app.australdashboard.funzioni.VoceWikipedia
@@ -34,6 +37,9 @@ class SulBranoActivity : Schermata() {
     private lateinit var deepl: String
     private lateinit var traduci: TextView
     private lateinit var nota: TextView
+    private lateinit var brano: TextView
+    private lateinit var contenuto: LinearLayout
+    private var lettore: Lettore? = null
     private lateinit var pannelloGenius: Pannello
     private lateinit var pannelloWikipedia: Pannello
     private var genius: String? = null
@@ -71,16 +77,51 @@ class SulBranoActivity : Schermata() {
             setOnClickListener { cambiaTraduzione() }
         }
         val radice = pagina("Sul brano", traduci.also { it.layoutParams = LinearLayout.LayoutParams(dp(150), dp(80)) })
-        radice.addView(secondario(if (artista.isEmpty()) titolo else "$titolo · $artista", 22f).apply { isSingleLine = true })
+        contenuto = radice
+        brano = secondario("", 22f).apply { isSingleLine = true }
+        radice.addView(brano)
         nota = secondario("", 20f).apply { visibility = View.GONE }
         radice.addView(nota)
         radice.addView(sezione("Genius"))
         pannelloGenius = pannello(radice) { caricaGenius() }
         radice.addView(sezione("Wikipedia"))
         pannelloWikipedia = pannello(radice) { caricaWikipedia() }
+        carica()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        lettore = Lettore(this) { cambiaBrano(it) }.also { it.avvia() }
+    }
+
+    override fun onStop() {
+        lettore?.ferma()
+        lettore = null
+        super.onStop()
+    }
+
+    private fun cambiaBrano(musica: Musica?) {
+        if (musica == null || musica.titolo.isEmpty()) return
+        if (musica.titolo == titolo && musica.artista == artista) return
+        titolo = musica.titolo
+        artista = musica.artista
+        genius = null
+        voce = null
+        geniusTradotto = null
+        voceTradotta = null
+        mostraNota("")
+        aggiornaTraduci()
+        (contenuto.parent as? ScrollView)?.scrollTo(0, 0)
+        carica()
+    }
+
+    private fun carica() {
+        brano.text = if (artista.isEmpty()) titolo else "$titolo · $artista"
         caricaGenius()
         caricaWikipedia()
     }
+
+    private fun stessoBrano(t: String, a: String) = !isDestroyed && t == titolo && a == artista
 
     private fun pannello(radice: LinearLayout, riprova: () -> Unit): Pannello {
         val corpo = testo("", 26f)
@@ -108,10 +149,12 @@ class SulBranoActivity : Schermata() {
             return
         }
         mostra(pannelloGenius, "Carico…")
+        val t = titolo
+        val a = artista
         Thread {
-            val esito = runCatching { FonteGenius.scarica(titolo, artista, token, archivio) }
+            val esito = runCatching { FonteGenius.scarica(t, a, token, archivio) }
             runOnUiThread {
-                if (isDestroyed) return@runOnUiThread
+                if (!stessoBrano(t, a)) return@runOnUiThread
                 val errore = esito.exceptionOrNull()
                 val trovato = esito.getOrNull()
                 genius = trovato
@@ -130,10 +173,12 @@ class SulBranoActivity : Schermata() {
 
     private fun caricaWikipedia() {
         mostra(pannelloWikipedia, "Carico…")
+        val t = titolo
+        val a = artista
         Thread {
-            val esito = runCatching { FonteWikipedia.scarica(titolo, artista, archivio) }
+            val esito = runCatching { FonteWikipedia.scarica(t, a, archivio) }
             runOnUiThread {
-                if (isDestroyed) return@runOnUiThread
+                if (!stessoBrano(t, a)) return@runOnUiThread
                 val trovata = esito.getOrNull()
                 voce = trovata
                 voceTradotta = null
@@ -188,15 +233,21 @@ class SulBranoActivity : Schermata() {
         if (daGenius == null && daVoce == null) return
         inTraduzione = true
         mostraNota("Traduco…")
+        val t = titolo
+        val a = artista
         Thread {
             val esito = runCatching {
                 val conta = { caratteri: Int -> ContoTraduzioni.aggiungi(applicationContext, caratteri) }
-                if (daGenius != null) TraduzioneInfo.traduci("genius|$titolo|$artista", daGenius, email, archivio, deepl, conta) ?: daGenius
-                else TraduzioneInfo.traduci("wikipedia|$titolo|$artista", daVoce!!, email, archivio, deepl, conta) ?: daVoce
+                if (daGenius != null) TraduzioneInfo.traduci("genius|$t|$a", daGenius, email, archivio, deepl, conta) ?: daGenius
+                else TraduzioneInfo.traduci("wikipedia|$t|$a", daVoce!!, email, archivio, deepl, conta) ?: daVoce
             }
             runOnUiThread {
                 inTraduzione = false
                 if (isDestroyed) return@runOnUiThread
+                if (!stessoBrano(t, a)) {
+                    traduciMancanti()
+                    return@runOnUiThread
+                }
                 val errore = esito.exceptionOrNull()
                 if (errore != null) {
                     if (geniusTradotto == null && voceTradotta == null) traduzioneAccesa = false
