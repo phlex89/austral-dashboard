@@ -1,11 +1,13 @@
 package app.australdashboard
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -192,6 +194,7 @@ class TestoActivity : Schermata() {
             })
             addView(tastoMusica(R.drawable.ic_successivo, "Brano successivo") { lettore?.successivo() }, LinearLayout.LayoutParams(0, dp(88), 1f))
             addView(tastoMusica(R.drawable.ic_musica, "Apri l'app della musica") { lettore?.apriApp() }, LinearLayout.LayoutParams(0, dp(88), 1f).apply { marginStart = dp(12) })
+            addView(tastoMusica(R.drawable.ic_video, "Video su YouTube") { apriYoutube() }, LinearLayout.LayoutParams(0, dp(88), 1f).apply { marginStart = dp(12) })
         }
         barra = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -308,6 +311,18 @@ class TestoActivity : Schermata() {
                 .putExtra(SulBranoActivity.TITOLO, musica.titolo)
                 .putExtra(SulBranoActivity.ARTISTA, musica.artista),
         )
+    }
+
+    private fun apriYoutube() {
+        val musica = branoCorrente ?: return
+        val ricerca = "${musica.titolo} ${musica.artista}".trim()
+        try {
+            startActivity(Intent(Intent.ACTION_SEARCH).setPackage("com.google.android.youtube").putExtra("query", ricerca))
+        } catch (e: ActivityNotFoundException) {
+            runCatching {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(ricerca))))
+            }
+        }
     }
 
     private fun mostraAvviso(messaggio: String) {
